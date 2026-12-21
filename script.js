@@ -100,7 +100,7 @@ excelFileInput.addEventListener('change', (e) => {
   if (!file) return;
 
   if (typeof XLSX === 'undefined') {
-    showToast('Library Excel belum termuat. Cek koneksi internet lalu coba lagi.');
+    showToast('Library Excel belum termuat. Cek koneksi internet lalu refresh.');
     return;
   }
 
@@ -165,17 +165,18 @@ excelFileInput.addEventListener('change', (e) => {
       }
 
       ingredients = imported;
-      if (foundLabor > 0) laborInput.value = Math.round(foundLabor);
-      if (foundOverhead > 0) overheadInput.value = Math.round(foundOverhead);
-      if (Number(yieldInput.value) <= 1) yieldInput.value = 50;
+      if (foundLabor > 0 && laborInput) laborInput.value = Math.round(foundLabor);
+      if (foundOverhead > 0 && overheadInput) overheadInput.value = Math.round(foundOverhead);
+      if (yieldInput && Number(yieldInput.value) <= 1) yieldInput.value = 50;
 
       saveState();
-      saveSettings();
+      if (typeof saveSettings === 'function') saveSettings();
       renderIngredients();
       calculate();
       showToast(`Berhasil impor ${imported.length} item dari ${file.name}!`);
     } catch (err) {
-      showToast('Gagal membaca file. Pastikan format .xlsx, .xls, atau .csv.');
+      console.error('Excel import error:', err);
+      showToast('Error impor: ' + (err.message || 'Pastikan format .xlsx, .xls, atau .csv.'));
     }
   };
   reader.readAsArrayBuffer(file);
@@ -202,20 +203,20 @@ function saveState() {
 
 function saveSettings() {
   const settings = {
-    labor: laborInput.value,
-    overhead: overheadInput.value,
-    yieldPcs: yieldInput.value,
-    roundTo: roundInput.value,
-    marginRange: marginRange.value,
-    resellerMargin: resellerMarginInput.value,
-    shopeeAdmin: shopeeAdminInput.value,
-    shopeeService: shopeeServiceInput.value,
-    shopeeProcess: shopeeProcessInput.value,
-    shopeePromo: shopeePromoInput.value,
-    tiktokAdmin: tiktokAdminInput.value,
-    tiktokService: tiktokServiceInput.value,
-    tiktokProcess: tiktokProcessInput.value,
-    tiktokPromo: tiktokPromoInput.value
+    labor: laborInput?.value ?? '0',
+    overhead: overheadInput?.value ?? '0',
+    yieldPcs: yieldInput?.value ?? '50',
+    roundTo: roundInput?.value ?? '500',
+    marginRange: marginRange?.value ?? '40',
+    resellerMargin: resellerMarginInput?.value ?? '20',
+    shopeeAdmin: shopeeAdminInput?.value ?? '2000',
+    shopeeService: shopeeServiceInput?.value ?? '2500',
+    shopeeProcess: shopeeProcessInput?.value ?? '1250',
+    shopeePromo: shopeePromoInput?.value ?? '4250',
+    tiktokAdmin: tiktokAdminInput?.value ?? '2000',
+    tiktokService: tiktokServiceInput?.value ?? '2500',
+    tiktokProcess: tiktokProcessInput?.value ?? '1250',
+    tiktokPromo: tiktokPromoInput?.value ?? '4250'
   };
   localStorage.setItem('kba_settings_single', JSON.stringify(settings));
 }
@@ -223,29 +224,27 @@ function saveSettings() {
 function loadSettings() {
   const saved = JSON.parse(localStorage.getItem('kba_settings_single'));
   if (!saved) {
-    yieldInput.value = 50;
+    if (yieldInput) yieldInput.value = 50;
     return;
   }
-  if (saved.labor !== undefined) laborInput.value = saved.labor;
-  if (saved.overhead !== undefined) overheadInput.value = saved.overhead;
-  if (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 1) {
-    yieldInput.value = saved.yieldPcs;
-  } else {
-    yieldInput.value = 50;
+  if (saved.labor !== undefined && laborInput) laborInput.value = saved.labor;
+  if (saved.overhead !== undefined && overheadInput) overheadInput.value = saved.overhead;
+  if (yieldInput) {
+    yieldInput.value = (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 1) ? saved.yieldPcs : 50;
   }
-  if (saved.roundTo !== undefined) roundInput.value = saved.roundTo;
-  if (saved.marginRange !== undefined) marginRange.value = saved.marginRange;
-  if (saved.resellerMargin !== undefined) resellerMarginInput.value = saved.resellerMargin;
+  if (saved.roundTo !== undefined && roundInput) roundInput.value = saved.roundTo;
+  if (saved.marginRange !== undefined && marginRange) marginRange.value = saved.marginRange;
+  if (saved.resellerMargin !== undefined && resellerMarginInput) resellerMarginInput.value = saved.resellerMargin;
 
-  if (saved.shopeeAdmin !== undefined) shopeeAdminInput.value = saved.shopeeAdmin;
-  if (saved.shopeeService !== undefined) shopeeServiceInput.value = saved.shopeeService;
-  if (saved.shopeeProcess !== undefined) shopeeProcessInput.value = saved.shopeeProcess;
-  if (saved.shopeePromo !== undefined) shopeePromoInput.value = saved.shopeePromo;
+  if (saved.shopeeAdmin !== undefined && shopeeAdminInput) shopeeAdminInput.value = saved.shopeeAdmin;
+  if (saved.shopeeService !== undefined && shopeeServiceInput) shopeeServiceInput.value = saved.shopeeService;
+  if (saved.shopeeProcess !== undefined && shopeeProcessInput) shopeeProcessInput.value = saved.shopeeProcess;
+  if (saved.shopeePromo !== undefined && shopeePromoInput) shopeePromoInput.value = saved.shopeePromo;
 
-  if (saved.tiktokAdmin !== undefined) tiktokAdminInput.value = saved.tiktokAdmin;
-  if (saved.tiktokService !== undefined) tiktokServiceInput.value = saved.tiktokService;
-  if (saved.tiktokProcess !== undefined) tiktokProcessInput.value = saved.tiktokProcess;
-  if (saved.tiktokPromo !== undefined) tiktokPromoInput.value = saved.tiktokPromo;
+  if (saved.tiktokAdmin !== undefined && tiktokAdminInput) tiktokAdminInput.value = saved.tiktokAdmin;
+  if (saved.tiktokService !== undefined && tiktokServiceInput) tiktokServiceInput.value = saved.tiktokService;
+  if (saved.tiktokProcess !== undefined && tiktokProcessInput) tiktokProcessInput.value = saved.tiktokProcess;
+  if (saved.tiktokPromo !== undefined && tiktokPromoInput) tiktokPromoInput.value = saved.tiktokPromo;
 }
 
 function resetForm() {
@@ -325,29 +324,31 @@ cancelEditBtn.addEventListener('click', resetForm);
 
 function calculate() {
   const totalIngredients = ingredients.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-  const labor = Number(laborInput.value) || 0;
-  const overhead = Number(overheadInput.value) || 0;
-  const yieldPcs = Number(yieldInput.value) || 0;
-  const roundStep = Math.max(1, Number(roundInput.value) || 500);
+  const labor = Number(laborInput?.value) || 0;
+  const overhead = Number(overheadInput?.value) || 0;
+  const yieldPcs = Number(yieldInput?.value) || 0;
+  const roundStep = Math.max(1, Number(roundInput?.value) || 500);
 
-  const directMargin = Number(marginRange.value) || 0;
-  const resellerMargin = Number(resellerMarginInput.value) || 0;
+  const directMargin = Number(marginRange?.value) || 0;
+  const resellerMargin = Number(resellerMarginInput?.value) || 0;
 
-  const shopeeAdmin = Math.max(0, Number(shopeeAdminInput.value) || 0);
-  const shopeeService = Math.max(0, Number(shopeeServiceInput.value) || 0);
-  const shopeeProcess = Math.max(0, Number(shopeeProcessInput.value) || 0);
-  const shopeePromo = Math.max(0, Number(shopeePromoInput.value) || 0);
+  const shopeeAdmin = Math.max(0, Number(shopeeAdminInput?.value) || 0);
+  const shopeeService = Math.max(0, Number(shopeeServiceInput?.value) || 0);
+  const shopeeProcess = Math.max(0, Number(shopeeProcessInput?.value) || 0);
+  const shopeePromo = Math.max(0, Number(shopeePromoInput?.value) || 0);
   const shopeeTotalExtra = shopeeAdmin + shopeeService + shopeeProcess + shopeePromo;
 
-  const tiktokAdmin = Math.max(0, Number(tiktokAdminInput.value) || 0);
-  const tiktokService = Math.max(0, Number(tiktokServiceInput.value) || 0);
-  const tiktokProcess = Math.max(0, Number(tiktokProcessInput.value) || 0);
-  const tiktokPromo = Math.max(0, Number(tiktokPromoInput.value) || 0);
+  const tiktokAdmin = Math.max(0, Number(tiktokAdminInput?.value) || 0);
+  const tiktokService = Math.max(0, Number(tiktokServiceInput?.value) || 0);
+  const tiktokProcess = Math.max(0, Number(tiktokProcessInput?.value) || 0);
+  const tiktokPromo = Math.max(0, Number(tiktokPromoInput?.value) || 0);
   const tiktokTotalExtra = tiktokAdmin + tiktokService + tiktokProcess + tiktokPromo;
 
-  marginLabel.textContent = `${directMargin}%`;
-  document.getElementById('shopeeExtraTotal').textContent = `+ ${formatRp(shopeeTotalExtra)}`;
-  document.getElementById('tiktokExtraTotal').textContent = `+ ${formatRp(tiktokTotalExtra)}`;
+  if (marginLabel) marginLabel.textContent = `${directMargin}%`;
+  const shopeeExtraEl = document.getElementById('shopeeExtraTotal');
+  const tiktokExtraEl = document.getElementById('tiktokExtraTotal');
+  if (shopeeExtraEl) shopeeExtraEl.textContent = `+ ${formatRp(shopeeTotalExtra)}`;
+  if (tiktokExtraEl) tiktokExtraEl.textContent = `+ ${formatRp(tiktokTotalExtra)}`;
 
   const totalModal = totalIngredients + labor + overhead;
   document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
@@ -448,7 +449,7 @@ const realtimeInputs = [
   tiktokServiceInput,
   tiktokProcessInput,
   tiktokPromoInput
-];
+].filter(Boolean);
 
 realtimeInputs.forEach((el) => {
   el.addEventListener('input', () => {
