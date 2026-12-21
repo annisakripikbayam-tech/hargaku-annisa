@@ -770,7 +770,6 @@ input:focus, select:focus {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--text);
@@ -779,6 +778,34 @@ input:focus, select:focus {
 .channel-fee-title strong {
   color: var(--primary);
   white-space: nowrap;
+}
+
+summary.channel-fee-title {
+  list-style: none;
+  cursor: pointer;
+  margin-bottom: 0;
+  user-select: none;
+}
+
+summary.channel-fee-title::-webkit-details-marker {
+  display: none;
+}
+
+summary.channel-fee-title em {
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.channel-fee-box[open] summary.channel-fee-title {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.channel-fee-body {
+  padding-top: 2px;
 }
 
 .table-wrap {
