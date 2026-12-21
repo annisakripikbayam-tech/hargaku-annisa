@@ -69,11 +69,8 @@ function parseExcelNumber(value) {
   if (value === null || value === undefined) return NaN;
   const str = String(value).trim();
   if (!str) return NaN;
-
-  // Abaikan format tanggal seperti 01-Nov-2026 atau 2026-11-01
   if (/^\d{1,4}[-/][a-zA-Z0-9]{1,3}[-/]\d{2,4}$/.test(str)) return NaN;
 
-  // Bersihkan "Rp", spasi, pemisah ribuan titik/koma
   let cleaned = str.replace(/[Rp\s]/gi, '');
   if (cleaned.includes('.') && cleaned.includes(',')) {
     cleaned = cleaned.replace(/\./g, '').replace(',', '.');
@@ -124,8 +121,6 @@ excelFileInput.addEventListener('change', (e) => {
           for (let i = 0; i < row.length - 1; i++) {
             const rawName = String(row[i] ?? '').trim();
             if (!rawName || rawName.length < 2) continue;
-
-            // Pastikan kolom nama bukan angka murni atau tanggal
             if (!isNaN(Number(rawName.replace(/[.,\s]/g, '')))) continue;
 
             const lower = rawName.toLowerCase();
@@ -166,6 +161,7 @@ excelFileInput.addEventListener('change', (e) => {
       if (Number(yieldInput.value) <= 1) yieldInput.value = 50;
 
       saveState();
+      saveSettings();
       renderIngredients();
       calculate();
       showToast(`Berhasil impor ${imported.length} item dari ${file.name}!`);
@@ -193,6 +189,40 @@ function showToast(msg) {
 
 function saveState() {
   localStorage.setItem('kba_ingredients_single', JSON.stringify(ingredients));
+}
+
+function saveSettings() {
+  const settings = {
+    labor: laborInput.value,
+    overhead: overheadInput.value,
+    yieldPcs: yieldInput.value,
+    roundTo: roundInput.value,
+    marginRange: marginRange.value,
+    resellerMargin: resellerMarginInput.value,
+    shopeeFee: shopeeFeeInput.value,
+    tiktokFee: tiktokFeeInput.value
+  };
+  localStorage.setItem('kba_settings_single', JSON.stringify(settings));
+}
+
+function loadSettings() {
+  const saved = JSON.parse(localStorage.getItem('kba_settings_single'));
+  if (!saved) {
+    yieldInput.value = 50;
+    return;
+  }
+  if (saved.labor !== undefined) laborInput.value = saved.labor;
+  if (saved.overhead !== undefined) overheadInput.value = saved.overhead;
+  if (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 1) {
+    yieldInput.value = saved.yieldPcs;
+  } else {
+    yieldInput.value = 50;
+  }
+  if (saved.roundTo !== undefined) roundInput.value = saved.roundTo;
+  if (saved.marginRange !== undefined) marginRange.value = saved.marginRange;
+  if (saved.resellerMargin !== undefined) resellerMarginInput.value = saved.resellerMargin;
+  if (saved.shopeeFee !== undefined) shopeeFeeInput.value = saved.shopeeFee;
+  if (saved.tiktokFee !== undefined) tiktokFeeInput.value = saved.tiktokFee;
 }
 
 function resetForm() {
@@ -274,7 +304,7 @@ function calculate() {
   const totalIngredients = ingredients.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
   const labor = Number(laborInput.value) || 0;
   const overhead = Number(overheadInput.value) || 0;
-  const yieldPcs = Math.max(1, Number(yieldInput.value) || 1);
+  const yieldPcs = Number(yieldInput.value) || 0;
   const roundStep = Math.max(1, Number(roundInput.value) || 500);
 
   const directMargin = Number(marginRange.value) || 0;
@@ -285,22 +315,35 @@ function calculate() {
   marginLabel.textContent = `${directMargin}%`;
 
   const totalModal = totalIngredients + labor + overhead;
-  const hppPerUnit = totalModal / yieldPcs;
+  document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
+  document.getElementById('totalModalText').textContent = formatRp(totalModal);
 
+  if (totalModal <= 0 || yieldPcs <= 0) {
+    document.getElementById('hppPerUnit').textContent = 'Rp 0';
+    document.getElementById('bepUnits').textContent = '0 bks';
+    document.getElementById('priceDirect').textContent = 'Rp 0';
+    document.getElementById('profitDirect').textContent = 'Isi bahan & hasil jadi dulu';
+    document.getElementById('priceReseller').textContent = 'Rp 0';
+    document.getElementById('profitReseller').textContent = 'Untung: Rp 0 / bks';
+    document.getElementById('priceShopee').textContent = 'Rp 0';
+    document.getElementById('noteShopee').textContent = `Termasuk admin ${shopeeFee}%`;
+    document.getElementById('priceTiktok').textContent = 'Rp 0';
+    document.getElementById('noteTiktok').textContent = `Termasuk admin ${tiktokFee}%`;
+    return { totalModal: 0 };
+  }
+
+  const hppPerUnit = totalModal / yieldPcs;
   const rawDirect = hppPerUnit * (1 + directMargin / 100);
   const priceDirect = roundUp(rawDirect, roundStep);
-  const profitDirect = priceDirect > 0 ? priceDirect - hppPerUnit : 0;
+  const profitDirect = priceDirect - hppPerUnit;
 
   const priceReseller = roundUp(hppPerUnit * (1 + resellerMargin / 100), roundStep);
-  const profitReseller = priceReseller > 0 ? priceReseller - hppPerUnit : 0;
+  const profitReseller = priceReseller - hppPerUnit;
 
   const priceShopee = roundUp(rawDirect / (1 - shopeeFee / 100), roundStep);
   const priceTiktok = roundUp(rawDirect / (1 - tiktokFee / 100), roundStep);
-
   const bepUnits = priceDirect > 0 ? Math.ceil(totalModal / priceDirect) : 0;
 
-  document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
-  document.getElementById('totalModalText').textContent = formatRp(totalModal);
   document.getElementById('hppPerUnit').textContent = formatRp(hppPerUnit);
   document.getElementById('bepUnits').textContent = `${bepUnits} bks`;
 
@@ -359,14 +402,20 @@ const realtimeInputs = [
 ];
 
 realtimeInputs.forEach((el) => {
-  el.addEventListener('input', calculate);
-  el.addEventListener('change', calculate);
+  el.addEventListener('input', () => {
+    saveSettings();
+    calculate();
+  });
+  el.addEventListener('change', () => {
+    saveSettings();
+    calculate();
+  });
 });
 
 document.getElementById('saveHistoryBtn').addEventListener('click', () => {
   const res = calculate();
   if (res.totalModal <= 0) {
-    showToast('Masukkan minimal satu bahan dulu.');
+    showToast('Masukkan minimal satu bahan & hasil jadi dulu.');
     return;
   }
   historyData.unshift({
@@ -406,6 +455,7 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
   });
 });
 
+loadSettings();
 renderIngredients();
 calculate();
 renderHistory();
