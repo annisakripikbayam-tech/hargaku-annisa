@@ -23,6 +23,7 @@ const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
 const ingredientsBody = document.getElementById('ingredientsBody');
+const itemCountBadge = document.getElementById('itemCountBadge');
 const laborInput = document.getElementById('laborCost');
 const overheadInput = document.getElementById('overheadCost');
 const yieldInput = document.getElementById('yieldPcs');
@@ -63,61 +64,111 @@ loadExcelBtn.addEventListener('click', () => {
   excelFileInput.click();
 });
 
+function parseExcelNumber(value) {
+  if (typeof value === 'number' && !isNaN(value)) return value;
+  if (value === null || value === undefined) return NaN;
+  const str = String(value).trim();
+  if (!str) return NaN;
+
+  // Abaikan format tanggal seperti 01-Nov-2026 atau 2026-11-01
+  if (/^\d{1,4}[-/][a-zA-Z0-9]{1,3}[-/]\d{2,4}$/.test(str)) return NaN;
+
+  // Bersihkan "Rp", spasi, pemisah ribuan titik/koma
+  let cleaned = str.replace(/[Rp\s]/gi, '');
+  if (cleaned.includes('.') && cleaned.includes(',')) {
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\./g, '');
+  } else if (/^\d{1,3}(,\d{3})+$/.test(cleaned)) {
+    cleaned = cleaned.replace(/,/g, '');
+  } else {
+    cleaned = cleaned.replace(/[^\d.-]/g, '');
+  }
+
+  const num = Number(cleaned);
+  return isNaN(num) ? NaN : num;
+}
+
 excelFileInput.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
+
+  if (typeof XLSX === 'undefined') {
+    showToast('Library Excel belum termuat. Cek koneksi internet lalu coba lagi.');
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = (event) => {
     try {
       const data = new Uint8Array(event.target.result);
       const workbook = XLSX.read(data, { type: 'array' });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
 
       const imported = [];
       let foundLabor = 0;
       let foundOverhead = 0;
+      const seenKeys = new Set();
 
-      rows.forEach((row) => {
-        if (!row || row.length < 2) return;
-        const name = String(row[0] ?? '').trim();
-        const rawCost = row[1];
+      const ignoreWords = [
+        'total', 'jumlah', 'subtotal', 'saldo', 'ringkasan',
+        'tanggal', 'periode', 'laba', 'rugi', 'neraca', 'akun'
+      ];
 
-        if (!name || rawCost === undefined || rawCost === null || rawCost === '') return;
+      workbook.SheetNames.forEach((sheetName) => {
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-        const cleanNumber = Number(String(rawCost).replace(/[^\d.-]/g, ''));
-        if (isNaN(cleanNumber) || cleanNumber <= 0) return;
+        rows.forEach((row) => {
+          if (!Array.isArray(row)) return;
 
-        const lower = name.toLowerCase();
-        if (lower.includes('tenaga kerja') || lower.includes('upah')) {
-          foundLabor += cleanNumber;
-        } else if (lower.includes('gas') || lower.includes('listrik')) {
-          foundOverhead += cleanNumber;
-        } else {
-          imported.push({
-            name: name,
-            qty: 1,
-            unit: 'paket',
-            cost: cleanNumber
-          });
-        }
+          for (let i = 0; i < row.length - 1; i++) {
+            const rawName = String(row[i] ?? '').trim();
+            if (!rawName || rawName.length < 2) continue;
+
+            // Pastikan kolom nama bukan angka murni atau tanggal
+            if (!isNaN(Number(rawName.replace(/[.,\s]/g, '')))) continue;
+
+            const lower = rawName.toLowerCase();
+            if (ignoreWords.some((w) => lower.includes(w))) continue;
+
+            const numVal = parseExcelNumber(row[i + 1]);
+            if (isNaN(numVal) || numVal < 100) continue;
+
+            const uniqueKey = `${lower}-${numVal}`;
+            if (seenKeys.has(uniqueKey)) continue;
+            seenKeys.add(uniqueKey);
+
+            if (lower.includes('tenaga kerja') || lower.includes('upah') || lower.includes('gaji')) {
+              foundLabor += numVal;
+            } else if (lower.includes('gas') || lower.includes('listrik') || lower.includes('air')) {
+              foundOverhead += numVal;
+            } else {
+              imported.push({
+                name: rawName,
+                qty: 1,
+                unit: 'paket',
+                cost: Math.round(numVal)
+              });
+            }
+            break;
+          }
+        });
       });
 
       if (imported.length === 0 && foundLabor === 0 && foundOverhead === 0) {
-        showToast('Tidak ada data angka yang terbaca dari file Excel.');
+        showToast('Tidak ada data nama bahan & harga yang terbaca di file ini.');
         return;
       }
 
       ingredients = imported;
-      if (foundLabor > 0) laborInput.value = foundLabor;
-      if (foundOverhead > 0) overheadInput.value = foundOverhead;
+      if (foundLabor > 0) laborInput.value = Math.round(foundLabor);
+      if (foundOverhead > 0) overheadInput.value = Math.round(foundOverhead);
       if (Number(yieldInput.value) <= 1) yieldInput.value = 50;
 
       saveState();
       renderIngredients();
       calculate();
-      showToast(`Berhasil impor ${imported.length} bahan dari ${file.name}!`);
+      showToast(`Berhasil impor ${imported.length} item dari ${file.name}!`);
     } catch (err) {
       showToast('Gagal membaca file. Pastikan format .xlsx, .xls, atau .csv.');
     }
@@ -137,7 +188,7 @@ function roundUp(num, step) {
 function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2600);
+  setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
 function saveState() {
@@ -148,11 +199,13 @@ function resetForm() {
   form.reset();
   ingQtyInput.value = 1;
   editIndexInput.value = -1;
-  submitBtn.textContent = '+ Tambah Bahan';
+  submitBtn.textContent = '+ Tambah';
   cancelEditBtn.style.display = 'none';
 }
 
 function renderIngredients() {
+  itemCountBadge.textContent = `${ingredients.length} item`;
+
   if (ingredients.length === 0) {
     ingredientsBody.innerHTML = '<tr><td colspan="4" class="empty-state">Belum ada bahan. Ketik di form atas atau klik "Impor File Excel / CSV".</td></tr>';
     return;
@@ -258,10 +311,10 @@ function calculate() {
   document.getElementById('profitReseller').textContent = `Untung: ${formatRp(profitReseller)} / bks`;
 
   document.getElementById('priceShopee').textContent = formatRp(priceShopee);
-  document.getElementById('noteShopee').textContent = `Sudah termasuk admin ${shopeeFee}%`;
+  document.getElementById('noteShopee').textContent = `Termasuk admin ${shopeeFee}%`;
 
   document.getElementById('priceTiktok').textContent = formatRp(priceTiktok);
-  document.getElementById('noteTiktok').textContent = `Sudah termasuk admin ${tiktokFee}%`;
+  document.getElementById('noteTiktok').textContent = `Termasuk admin ${tiktokFee}%`;
 
   return {
     totalModal,
