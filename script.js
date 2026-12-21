@@ -31,8 +31,17 @@ const roundInput = document.getElementById('roundTo');
 const marginRange = document.getElementById('marginRange');
 const marginLabel = document.getElementById('marginLabel');
 const resellerMarginInput = document.getElementById('resellerMargin');
-const shopeeFeeInput = document.getElementById('shopeeFee');
-const tiktokFeeInput = document.getElementById('tiktokFee');
+
+const shopeeAdminInput = document.getElementById('shopeeAdmin');
+const shopeeServiceInput = document.getElementById('shopeeService');
+const shopeeProcessInput = document.getElementById('shopeeProcess');
+const shopeePromoInput = document.getElementById('shopeePromo');
+
+const tiktokAdminInput = document.getElementById('tiktokAdmin');
+const tiktokServiceInput = document.getElementById('tiktokService');
+const tiktokProcessInput = document.getElementById('tiktokProcess');
+const tiktokPromoInput = document.getElementById('tiktokPromo');
+
 const historyList = document.getElementById('historyList');
 const toast = document.getElementById('toast');
 
@@ -199,8 +208,14 @@ function saveSettings() {
     roundTo: roundInput.value,
     marginRange: marginRange.value,
     resellerMargin: resellerMarginInput.value,
-    shopeeFee: shopeeFeeInput.value,
-    tiktokFee: tiktokFeeInput.value
+    shopeeAdmin: shopeeAdminInput.value,
+    shopeeService: shopeeServiceInput.value,
+    shopeeProcess: shopeeProcessInput.value,
+    shopeePromo: shopeePromoInput.value,
+    tiktokAdmin: tiktokAdminInput.value,
+    tiktokService: tiktokServiceInput.value,
+    tiktokProcess: tiktokProcessInput.value,
+    tiktokPromo: tiktokPromoInput.value
   };
   localStorage.setItem('kba_settings_single', JSON.stringify(settings));
 }
@@ -221,8 +236,16 @@ function loadSettings() {
   if (saved.roundTo !== undefined) roundInput.value = saved.roundTo;
   if (saved.marginRange !== undefined) marginRange.value = saved.marginRange;
   if (saved.resellerMargin !== undefined) resellerMarginInput.value = saved.resellerMargin;
-  if (saved.shopeeFee !== undefined) shopeeFeeInput.value = saved.shopeeFee;
-  if (saved.tiktokFee !== undefined) tiktokFeeInput.value = saved.tiktokFee;
+
+  if (saved.shopeeAdmin !== undefined) shopeeAdminInput.value = saved.shopeeAdmin;
+  if (saved.shopeeService !== undefined) shopeeServiceInput.value = saved.shopeeService;
+  if (saved.shopeeProcess !== undefined) shopeeProcessInput.value = saved.shopeeProcess;
+  if (saved.shopeePromo !== undefined) shopeePromoInput.value = saved.shopeePromo;
+
+  if (saved.tiktokAdmin !== undefined) tiktokAdminInput.value = saved.tiktokAdmin;
+  if (saved.tiktokService !== undefined) tiktokServiceInput.value = saved.tiktokService;
+  if (saved.tiktokProcess !== undefined) tiktokProcessInput.value = saved.tiktokProcess;
+  if (saved.tiktokPromo !== undefined) tiktokPromoInput.value = saved.tiktokPromo;
 }
 
 function resetForm() {
@@ -309,10 +332,22 @@ function calculate() {
 
   const directMargin = Number(marginRange.value) || 0;
   const resellerMargin = Number(resellerMarginInput.value) || 0;
-  const shopeeFee = Math.min(90, Math.max(0, Number(shopeeFeeInput.value) || 0));
-  const tiktokFee = Math.min(90, Math.max(0, Number(tiktokFeeInput.value) || 0));
+
+  const shopeeAdmin = Math.max(0, Number(shopeeAdminInput.value) || 0);
+  const shopeeService = Math.max(0, Number(shopeeServiceInput.value) || 0);
+  const shopeeProcess = Math.max(0, Number(shopeeProcessInput.value) || 0);
+  const shopeePromo = Math.max(0, Number(shopeePromoInput.value) || 0);
+  const shopeeTotalExtra = shopeeAdmin + shopeeService + shopeeProcess + shopeePromo;
+
+  const tiktokAdmin = Math.max(0, Number(tiktokAdminInput.value) || 0);
+  const tiktokService = Math.max(0, Number(tiktokServiceInput.value) || 0);
+  const tiktokProcess = Math.max(0, Number(tiktokProcessInput.value) || 0);
+  const tiktokPromo = Math.max(0, Number(tiktokPromoInput.value) || 0);
+  const tiktokTotalExtra = tiktokAdmin + tiktokService + tiktokProcess + tiktokPromo;
 
   marginLabel.textContent = `${directMargin}%`;
+  document.getElementById('shopeeExtraTotal').textContent = `+ ${formatRp(shopeeTotalExtra)}`;
+  document.getElementById('tiktokExtraTotal').textContent = `+ ${formatRp(tiktokTotalExtra)}`;
 
   const totalModal = totalIngredients + labor + overhead;
   document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
@@ -326,9 +361,9 @@ function calculate() {
     document.getElementById('priceReseller').textContent = 'Rp 0';
     document.getElementById('profitReseller').textContent = 'Untung: Rp 0 / bks';
     document.getElementById('priceShopee').textContent = 'Rp 0';
-    document.getElementById('noteShopee').textContent = `Termasuk admin ${shopeeFee}%`;
+    document.getElementById('noteShopee').textContent = `Tambahan biaya: ${formatRp(shopeeTotalExtra)}`;
     document.getElementById('priceTiktok').textContent = 'Rp 0';
-    document.getElementById('noteTiktok').textContent = `Termasuk admin ${tiktokFee}%`;
+    document.getElementById('noteTiktok').textContent = `Tambahan biaya: ${formatRp(tiktokTotalExtra)}`;
     return { totalModal: 0 };
   }
 
@@ -340,8 +375,8 @@ function calculate() {
   const priceReseller = roundUp(hppPerUnit * (1 + resellerMargin / 100), roundStep);
   const profitReseller = priceReseller - hppPerUnit;
 
-  const priceShopee = roundUp(rawDirect / (1 - shopeeFee / 100), roundStep);
-  const priceTiktok = roundUp(rawDirect / (1 - tiktokFee / 100), roundStep);
+  const priceShopee = roundUp(priceDirect + shopeeTotalExtra, roundStep);
+  const priceTiktok = roundUp(priceDirect + tiktokTotalExtra, roundStep);
   const bepUnits = priceDirect > 0 ? Math.ceil(totalModal / priceDirect) : 0;
 
   document.getElementById('hppPerUnit').textContent = formatRp(hppPerUnit);
@@ -354,10 +389,10 @@ function calculate() {
   document.getElementById('profitReseller').textContent = `Untung: ${formatRp(profitReseller)} / bks`;
 
   document.getElementById('priceShopee').textContent = formatRp(priceShopee);
-  document.getElementById('noteShopee').textContent = `Termasuk admin ${shopeeFee}%`;
+  document.getElementById('noteShopee').textContent = `Termasuk biaya +${formatRp(shopeeTotalExtra)}`;
 
   document.getElementById('priceTiktok').textContent = formatRp(priceTiktok);
-  document.getElementById('noteTiktok').textContent = `Termasuk admin ${tiktokFee}%`;
+  document.getElementById('noteTiktok').textContent = `Termasuk biaya +${formatRp(tiktokTotalExtra)}`;
 
   return {
     totalModal,
@@ -367,8 +402,16 @@ function calculate() {
     priceReseller,
     priceShopee,
     priceTiktok,
-    shopeeFee,
-    tiktokFee,
+    shopeeAdmin,
+    shopeeService,
+    shopeeProcess,
+    shopeePromo,
+    shopeeTotalExtra,
+    tiktokAdmin,
+    tiktokService,
+    tiktokProcess,
+    tiktokPromo,
+    tiktokTotalExtra,
     profitDirect,
     bepUnits
   };
@@ -397,8 +440,14 @@ const realtimeInputs = [
   roundInput,
   marginRange,
   resellerMarginInput,
-  shopeeFeeInput,
-  tiktokFeeInput
+  shopeeAdminInput,
+  shopeeServiceInput,
+  shopeeProcessInput,
+  shopeePromoInput,
+  tiktokAdminInput,
+  tiktokServiceInput,
+  tiktokProcessInput,
+  tiktokPromoInput
 ];
 
 realtimeInputs.forEach((el) => {
@@ -445,9 +494,17 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
     `• Modal Total (${res.yieldPcs} bks): ${formatRp(res.totalModal)}\n` +
     `• Modal / Bungkus (HPP): ${formatRp(res.hppPerUnit)}\n` +
     `• *Harga Langsung (WA/Offline): ${formatRp(res.priceDirect)}*\n` +
-    `• *Harga Reseller: ${formatRp(res.priceReseller)}*\n` +
-    `• *Harga Shopee (admin ${res.shopeeFee}%): ${formatRp(res.priceShopee)}*\n` +
-    `• *Harga TikTok (admin ${res.tiktokFee}%): ${formatRp(res.priceTiktok)}*\n` +
+    `• *Harga Reseller: ${formatRp(res.priceReseller)}*\n\n` +
+    `*Shopee: ${formatRp(res.priceShopee)}* (+${formatRp(res.shopeeTotalExtra)})\n` +
+    `  - Admin: ${formatRp(res.shopeeAdmin)}\n` +
+    `  - Layanan/Ongkir XTRA: ${formatRp(res.shopeeService)}\n` +
+    `  - Proses Pesanan: ${formatRp(res.shopeeProcess)}\n` +
+    `  - Promo/Voucher: ${formatRp(res.shopeePromo)}\n\n` +
+    `*TikTok Shop: ${formatRp(res.priceTiktok)}* (+${formatRp(res.tiktokTotalExtra)})\n` +
+    `  - Admin: ${formatRp(res.tiktokAdmin)}\n` +
+    `  - Layanan/Ongkir XTRA: ${formatRp(res.tiktokService)}\n` +
+    `  - Proses Pesanan: ${formatRp(res.tiktokProcess)}\n` +
+    `  - Promo/Voucher: ${formatRp(res.tiktokPromo)}\n\n` +
     `• Balik Modal (Offline): ${res.bepUnits} bungkus`;
 
   navigator.clipboard.writeText(text).then(() => {
