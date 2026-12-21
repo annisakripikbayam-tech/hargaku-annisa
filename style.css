@@ -712,16 +712,9 @@ body {
   margin-bottom: 12px;
 }
 
-.form-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .form-group label {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--muted);
   margin-bottom: 4px;
@@ -754,6 +747,38 @@ input:focus, select:focus {
 
 .btn-align .btn {
   flex: 1;
+}
+
+.channel-fee-box {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+}
+
+.channel-fee-box.shopee-box {
+  border-left: 3px solid var(--orange);
+}
+
+.channel-fee-box.tiktok-box {
+  border-left: 3px solid #0f172a;
+}
+
+.channel-fee-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.channel-fee-title strong {
+  color: var(--primary);
+  white-space: nowrap;
 }
 
 .table-wrap {
@@ -987,7 +1012,6 @@ input[type="range"] {
     grid-template-columns: minmax(0, 1fr);
   }
   .form-grid-2,
-  .form-grid-3,
   .kpi-mini-row,
   .action-buttons {
     grid-template-columns: minmax(0, 1fr);
