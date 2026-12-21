@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Keripik Bayam Anisa — Kalkulator Modal & Harga Jual UMKM</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=7" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -68,7 +68,7 @@
               </div>
               <div>
                 <small>Shopee / TikTok</small>
-                <b class="text-gold">Rp 16.500</b>
+                <b class="text-gold">Rp 20.000</b>
               </div>
             </div>
             <div class="mockup-channels">
@@ -335,59 +335,63 @@
               <input type="number" id="resellerMargin" min="5" max="100" inputmode="decimal" value="20" />
             </div>
 
-            <div class="channel-fee-box shopee-box">
-              <div class="channel-fee-title">
-                <span>Rincian Biaya Shopee (per bungkus)</span>
+            <details class="channel-fee-box shopee-box">
+              <summary class="channel-fee-title">
+                <span>Shopee • <em>Lihat / Ubah Rincian</em></span>
                 <strong id="shopeeExtraTotal">+ Rp 0</strong>
+              </summary>
+              <div class="channel-fee-body">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="shopeeAdmin">Biaya Admin (Rp)</label>
+                    <input type="number" id="shopeeAdmin" min="0" step="100" inputmode="numeric" value="2000" />
+                  </div>
+                  <div class="form-group">
+                    <label for="shopeeService">Layanan / Ongkir XTRA (Rp)</label>
+                    <input type="number" id="shopeeService" min="0" step="100" inputmode="numeric" value="2500" />
+                  </div>
+                </div>
+                <div class="form-grid-2" style="margin-bottom: 0;">
+                  <div class="form-group">
+                    <label for="shopeeProcess">Proses Pesanan (Rp)</label>
+                    <input type="number" id="shopeeProcess" min="0" step="100" inputmode="numeric" value="1250" />
+                  </div>
+                  <div class="form-group">
+                    <label for="shopeePromo">Promo / Voucher Toko (Rp)</label>
+                    <input type="number" id="shopeePromo" min="0" step="100" inputmode="numeric" value="4250" />
+                  </div>
+                </div>
               </div>
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="shopeeAdmin">Biaya Admin (Rp)</label>
-                  <input type="number" id="shopeeAdmin" min="0" step="100" inputmode="numeric" value="2000" />
-                </div>
-                <div class="form-group">
-                  <label for="shopeeService">Layanan / Ongkir XTRA (Rp)</label>
-                  <input type="number" id="shopeeService" min="0" step="100" inputmode="numeric" value="2500" />
-                </div>
-              </div>
-              <div class="form-grid-2" style="margin-bottom: 0;">
-                <div class="form-group">
-                  <label for="shopeeProcess">Proses Pesanan (Rp)</label>
-                  <input type="number" id="shopeeProcess" min="0" step="100" inputmode="numeric" value="1250" />
-                </div>
-                <div class="form-group">
-                  <label for="shopeePromo">Promo / Voucher Toko (Rp)</label>
-                  <input type="number" id="shopeePromo" min="0" step="100" inputmode="numeric" value="4250" />
-                </div>
-              </div>
-            </div>
+            </details>
 
-            <div class="channel-fee-box tiktok-box">
-              <div class="channel-fee-title">
-                <span>Rincian Biaya TikTok Shop (per bungkus)</span>
+            <details class="channel-fee-box tiktok-box">
+              <summary class="channel-fee-title">
+                <span>TikTok Shop • <em>Lihat / Ubah Rincian</em></span>
                 <strong id="tiktokExtraTotal">+ Rp 0</strong>
+              </summary>
+              <div class="channel-fee-body">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="tiktokAdmin">Biaya Admin (Rp)</label>
+                    <input type="number" id="tiktokAdmin" min="0" step="100" inputmode="numeric" value="2000" />
+                  </div>
+                  <div class="form-group">
+                    <label for="tiktokService">Layanan / Ongkir XTRA (Rp)</label>
+                    <input type="number" id="tiktokService" min="0" step="100" inputmode="numeric" value="2500" />
+                  </div>
+                </div>
+                <div class="form-grid-2" style="margin-bottom: 0;">
+                  <div class="form-group">
+                    <label for="tiktokProcess">Proses Pesanan (Rp)</label>
+                    <input type="number" id="tiktokProcess" min="0" step="100" inputmode="numeric" value="1250" />
+                  </div>
+                  <div class="form-group">
+                    <label for="tiktokPromo">Promo / Voucher Toko (Rp)</label>
+                    <input type="number" id="tiktokPromo" min="0" step="100" inputmode="numeric" value="4250" />
+                  </div>
+                </div>
               </div>
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="tiktokAdmin">Biaya Admin (Rp)</label>
-                  <input type="number" id="tiktokAdmin" min="0" step="100" inputmode="numeric" value="2000" />
-                </div>
-                <div class="form-group">
-                  <label for="tiktokService">Layanan / Ongkir XTRA (Rp)</label>
-                  <input type="number" id="tiktokService" min="0" step="100" inputmode="numeric" value="2500" />
-                </div>
-              </div>
-              <div class="form-grid-2" style="margin-bottom: 0;">
-                <div class="form-group">
-                  <label for="tiktokProcess">Proses Pesanan (Rp)</label>
-                  <input type="number" id="tiktokProcess" min="0" step="100" inputmode="numeric" value="1250" />
-                </div>
-                <div class="form-group">
-                  <label for="tiktokPromo">Promo / Voucher Toko (Rp)</label>
-                  <input type="number" id="tiktokPromo" min="0" step="100" inputmode="numeric" value="4250" />
-                </div>
-              </div>
-            </div>
+            </details>
 
             <p class="helper-note">
               Harga Shopee & TikTok dihitung dari <strong>Harga Langsung + Admin + Layanan/Ongkir XTRA + Proses Pesanan + Promo/Voucher</strong> agar untung bersih Ibu tetap aman.
@@ -406,6 +410,6 @@
 
   <div class="toast" id="toast">Berhasil!</div>
 
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=7"></script>
 </body>
 </html>
