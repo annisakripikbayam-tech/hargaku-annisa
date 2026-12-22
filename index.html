@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Keripik Bayam Anisa — Kalkulator Modal & Harga Jual UMKM</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 
@@ -45,7 +47,7 @@
           </div>
           <div class="hero-trust">
             <span>✓ Tanpa Password</span>
-            <span>✓ Baca File Excel Otomatis</span>
+            <span>✓ Impor & Ekspor Excel/PDF</span>
             <span>✓ Aman di HP & Laptop</span>
           </div>
         </div>
@@ -104,8 +106,8 @@
           </div>
           <div class="feature-card">
             <div class="feature-icon green">XL</div>
-            <h3>Impor File Excel & Kirim WA</h3>
-            <p>Punya catatan belanja di Excel? Langsung impor dari folder HP/laptop, lalu salin daftar harga siap kirim ke WhatsApp dalam satu klik.</p>
+            <h3>Impor/Ekspor Excel, PDF & WA</h3>
+            <p>Punya catatan belanja di Excel? Langsung impor dari folder HP/laptop, lalu unduh laporan ke PDF/Excel atau salin ke WhatsApp dalam satu klik.</p>
           </div>
         </div>
       </div>
@@ -133,7 +135,7 @@
           <div class="step-card">
             <div class="step-num">3</div>
             <h3>Lihat & Bagikan Harga</h3>
-            <p>Setiap angka langsung berubah otomatis. Tinggal salin daftar harga untuk status WA, reseller, maupun etalase toko online.</p>
+            <p>Setiap angka langsung berubah otomatis. Tinggal unduh laporan PDF/Excel atau salin daftar harga untuk WA dan toko online.</p>
           </div>
         </div>
       </div>
@@ -170,7 +172,9 @@
         </div>
         <div class="header-tools">
           <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;" />
-          <button class="btn btn-outline btn-sm" id="loadExcelBtn">Impor File Excel / CSV</button>
+          <button class="btn btn-outline btn-sm" id="loadExcelBtn">Impor Excel / CSV</button>
+          <button class="btn btn-success btn-sm" id="exportExcelBtn">Ekspor Excel</button>
+          <button class="btn btn-danger btn-sm" id="exportPdfBtn">Ekspor PDF</button>
         </div>
       </div>
 
@@ -410,6 +414,6 @@
 
   <div class="toast" id="toast">Berhasil!</div>
 
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>
