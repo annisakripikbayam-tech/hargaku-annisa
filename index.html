@@ -2,459 +2,386 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Keripik Bayam Anisa — Kalkulator Modal & Harga Jual UMKM</title>
-  <link rel="stylesheet" href="style.css?v=13" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
+  <link rel="stylesheet" href="style.css?v=15" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="logo" id="goHomeBtn">
-        <span class="logo-icon">KB</span>
-        <div class="logo-text">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">KB</span>
+        <div class="brand-text">
           <strong>Keripik Bayam Anisa</strong>
-          <small>Kalkulator Harga UMKM</small>
+          <small>Pembukuan & Kalkulator UMKM</small>
         </div>
       </div>
-      <div class="nav-links" id="landingNavLinks">
-        <a href="#keunggulan" class="nav-anchor">Keunggulan</a>
-        <a href="#cara-pakai" class="nav-anchor">Cara Pakai</a>
-      </div>
-      <div class="nav-actions">
-        <button class="nav-btn active" id="navHome">Beranda</button>
-        <button class="nav-btn primary" id="navDashboard">Kalkulator</button>
-      </div>
+      <nav class="desktop-nav">
+        <button class="d-nav-btn active" data-tab="calc">Hitung</button>
+        <button class="d-nav-btn" data-tab="stock">Stok</button>
+        <button class="d-nav-btn" data-tab="cash">Kas</button>
+        <button class="d-nav-btn" data-tab="sales">Jual</button>
+        <button class="d-nav-btn" data-tab="report">Laporan</button>
+      </nav>
     </div>
+  </header>
+
+  <main class="app-container">
+
+    <section id="tabCalc" class="tab-view active">
+      <div class="hero-kpi blue">
+        <small>Total Untung Bersih (1x Produksi)</small>
+        <strong id="calcTotalProfit">Rp 0</strong>
+        <div class="hero-kpi-sub">
+          <span>Modal / Bks: <b id="calcHpp">Rp 0</b></span>
+          <span>Untung / Bks: <b id="calcProfitPack">Rp 0</b></span>
+        </div>
+      </div>
+
+      <div class="price-strip">
+        <div class="p-card main">
+          <small>WA / Offline</small>
+          <strong id="priceDirect">Rp 0</strong>
+        </div>
+        <div class="p-card">
+          <small>Reseller</small>
+          <strong id="priceReseller">Rp 0</strong>
+        </div>
+        <div class="p-card orange">
+          <small>Shopee</small>
+          <strong id="priceShopee">Rp 0</strong>
+        </div>
+        <div class="p-card dark">
+          <small>TikTok Shop</small>
+          <strong id="priceTiktok">Rp 0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Hitung Cepat Produksi</div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="quickModal">Total Modal Produksi (Rp)</label>
+            <input type="number" id="quickModal" min="0" inputmode="numeric" value="350000" />
+          </div>
+          <div class="field">
+            <label for="totalGram">Hasil Matang (gram)</label>
+            <input type="number" id="totalGram" min="0" inputmode="numeric" value="5000" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="packSize">Ukuran Kemasan</label>
+            <select id="packSize">
+              <option value="50">50 gram</option>
+              <option value="65">65 gram</option>
+              <option value="75">75 gram</option>
+              <option value="100" selected>100 gram</option>
+              <option value="500">500 gram (½ kg)</option>
+              <option value="1000">1000 gram (1 kg)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="yieldPcs">Hasil Jadi (Pcs)</label>
+            <input type="number" id="yieldPcs" min="1" inputmode="numeric" value="50" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="packType">Jenis Kemasan</label>
+            <select id="packType">
+              <option value="stiker">Stiker Biasa (Warung)</option>
+              <option value="fullprint">Full Print (Oleh-Oleh)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="packCost">Biaya Kemasan / Pcs (Rp)</label>
+            <input type="number" id="packCost" min="0" inputmode="numeric" value="500" />
+          </div>
+        </div>
+        <div class="range-box">
+          <div class="range-head">
+            <span>Target Untung Langsung</span>
+            <strong id="marginVal">40%</strong>
+          </div>
+          <input type="range" id="marginRange" min="10" max="150" value="40" />
+        </div>
+        <div class="form-grid-2" style="margin-top:12px;">
+          <div class="field">
+            <label for="resellerMargin">Untung Reseller (%)</label>
+            <input type="number" id="resellerMargin" min="5" max="100" inputmode="numeric" value="20" />
+          </div>
+          <div class="field">
+            <label for="roundTo">Pembulatan Harga</label>
+            <select id="roundTo">
+              <option value="500" selected>Rp 500</option>
+              <option value="1000">Rp 1.000</option>
+              <option value="100">Rp 100</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <details class="card accordion">
+        <summary>Biaya Marketplace (Shopee & TikTok) <span>+ Rp <b id="mpSummaryFee">10.000</b></span></summary>
+        <div class="accordion-body">
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="shopeeExtra">Total Biaya Shopee (Rp)</label>
+              <input type="number" id="shopeeExtra" min="0" step="100" inputmode="numeric" value="10000" />
+            </div>
+            <div class="field">
+              <label for="tiktokExtra">Total Biaya TikTok (Rp)</label>
+              <input type="number" id="tiktokExtra" min="0" step="100" inputmode="numeric" value="10000" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="copyWaBtn">Salin Daftar Harga WA</button>
+      </div>
+    </section>
+
+    <section id="tabStock" class="tab-view">
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-sub="finished">Produk Jadi</button>
+        <button class="sub-tab" data-sub="partner">Stok Mitra</button>
+        <button class="sub-tab" data-sub="material">Bahan Baku</button>
+      </div>
+
+      <div id="subFinished" class="sub-panel active">
+        <div class="hero-kpi green">
+          <small>Total Stok Produk Jadi</small>
+          <strong id="stockTotalPcs">0 pcs</strong>
+          <div class="hero-kpi-sub">
+            <span>Siap kirim ke pelanggan & mitra</span>
+          </div>
+        </div>
+        <div class="section-bar">
+          <h3>Stok per Ukuran</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalProd')">+ Produksi</button>
+        </div>
+        <div id="finishedGrid" class="stock-grid"></div>
+        <div class="section-bar" style="margin-top:18px;">
+          <h3>Riwayat Produksi</h3>
+        </div>
+        <div id="prodList" class="list-stack"></div>
+      </div>
+
+      <div id="subPartner" class="sub-panel">
+        <div class="hero-kpi indigo">
+          <small>Total Stok di Mitra / Toko</small>
+          <strong id="partnerTotalPcs">0 pcs</strong>
+          <div class="hero-kpi-sub">
+            <span>Otomatis memotong stok produk jadi</span>
+          </div>
+        </div>
+        <div class="section-bar">
+          <h3>Daftar Pengiriman & Stok Mitra</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalPartner')">+ Kirim Mitra</button>
+        </div>
+        <div id="partnerList" class="list-stack"></div>
+      </div>
+
+      <div id="subMaterial" class="sub-panel">
+        <div class="section-bar">
+          <h3>Stok Bahan Keluar–Masuk</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalMaterial')">+ Catat Bahan</button>
+        </div>
+        <div id="materialList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <section id="tabCash" class="tab-view">
+      <div class="hero-kpi blue">
+        <small>Saldo Kas Saat Ini</small>
+        <strong id="cashBalance">Rp 0</strong>
+        <div class="hero-kpi-sub">
+          <span>Masuk: <b id="cashInTotal">Rp 0</b></span>
+          <span>Keluar: <b id="cashOutTotal">Rp 0</b></span>
+        </div>
+      </div>
+
+      <div class="section-bar">
+        <h3>Riwayat Buku Kas</h3>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modalCash')">+ Catat Kas</button>
+      </div>
+      <div id="cashList" class="list-stack"></div>
+    </section>
+
+    <section id="tabSales" class="tab-view">
+      <div class="hero-kpi green">
+        <small>Total Laba Penjualan</small>
+        <strong id="salesTotalProfit">Rp 0</strong>
+        <div class="hero-kpi-sub">
+          <span>Omzet: <b id="salesTotalRevenue">Rp 0</b></span>
+          <span>Terjual: <b id="salesTotalPcs">0 pcs</b></span>
+        </div>
+      </div>
+
+      <div class="section-bar">
+        <h3>Transaksi Penjualan</h3>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modalSale')">+ Catat Jual</button>
+      </div>
+      <div id="salesList" class="list-stack"></div>
+    </section>
+
+    <section id="tabReport" class="tab-view">
+      <div class="card">
+        <div class="card-title">Laporan Laba Rugi</div>
+        <div class="report-row"><span>Total Omzet Penjualan</span><strong id="repRevenue">Rp 0</strong></div>
+        <div class="report-row"><span>Total Pengeluaran / Beban</span><strong class="text-danger" id="repExpense">Rp 0</strong></div>
+        <div class="report-row total"><span>Laba Bersih</span><strong class="text-success" id="repNetProfit">Rp 0</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Neraca Sederhana</div>
+        <div class="report-row"><span>Kas Tunai (Saldo Buku Kas)</span><strong id="balCash">Rp 0</strong></div>
+        <div class="report-row"><span>Nilai Stok Produk Jadi</span><strong id="balStockVal">Rp 0</strong></div>
+        <div class="report-row"><span>Nilai Stok di Mitra</span><strong id="balPartnerVal">Rp 0</strong></div>
+        <div class="report-row total"><span>Total Aset Usaha</span><strong class="text-primary" id="balTotalAssets">Rp 0</strong></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-success" id="exportExcelBtn">Unduh Excel</button>
+        <button class="btn btn-danger" id="exportPdfBtn">Unduh PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="b-nav-btn active" data-tab="calc">
+      <span>💰</span><small>Hitung</small>
+    </button>
+    <button class="b-nav-btn" data-tab="stock">
+      <span>📦</span><small>Stok</small>
+    </button>
+    <button class="b-nav-btn" data-tab="cash">
+      <span>📒</span><small>Kas</small>
+    </button>
+    <button class="b-nav-btn" data-tab="sales">
+      <span>🧾</span><small>Jual</small>
+    </button>
+    <button class="b-nav-btn" data-tab="report">
+      <span>📊</span><small>Laporan</small>
+    </button>
   </nav>
 
-  <main id="landingPage">
-    <section class="hero-section">
-      <div class="hero-glow"></div>
-      <div class="hero-container">
-        <div class="hero-content">
-          <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
-          <h1>Atur Harga Jual Keripik Bayam Lebih <span class="text-gradient">Cepat, Rapi, dan Pasti Untung</span></h1>
-          <p class="hero-desc">
-            Cukup masukkan <strong>total modal sekali produksi</strong> dan <strong>hasil matang (gram)</strong>—jumlah bungkus, modal per bungkus, total untung bersih, serta harga untuk <strong>WA/Offline, Reseller, Shopee, dan TikTok Shop</strong> langsung keluar otomatis.
-          </p>
-          <div class="hero-cta">
-            <button class="btn btn-primary btn-lg" id="startBtn">Mulai Hitung Sekarang →</button>
-            <a href="#cara-pakai" class="btn btn-outline btn-lg">Lihat Cara Pakai</a>
+  <div id="modalProd" class="modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3>Catat Hasil Produksi</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <form id="formProd">
+        <div class="field"><label>Tanggal</label><input type="date" id="prodDate" required /></div>
+        <div class="form-grid-2">
+          <div class="field"><label>Hasil Kotor (gram)</label><input type="number" id="prodGross" min="0" inputmode="numeric" required /></div>
+          <div class="field"><label>Hasil Bersih (gram)</label><input type="number" id="prodNet" min="0" inputmode="numeric" required /></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Ukuran</label>
+            <select id="prodSize">
+              <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+            </select>
           </div>
-          <div class="hero-trust">
-            <span>✓ Tanpa Password</span>
-            <span>✓ Hitung per Gram & Pcs</span>
-            <span>✓ Ekspor Excel & PDF</span>
-          </div>
+          <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="prodPcs" min="1" inputmode="numeric" required /></div>
         </div>
-
-        <div class="hero-preview">
-          <div class="mockup-card">
-            <div class="mockup-top">
-              <span class="mockup-label">Simulasi Harga Real-Time</span>
-              <span class="mockup-pill">Mode Cepat</span>
-            </div>
-            <div class="mockup-price-box">
-              <small>Harga Langsung (WA / Offline)</small>
-              <strong>Rp 10.000</strong>
-              <span>per bungkus • untung bersih aman</span>
-            </div>
-            <div class="mockup-stats">
-              <div>
-                <small>Harga Reseller</small>
-                <b>Rp 8.500</b>
-              </div>
-              <div>
-                <small>Shopee / TikTok</small>
-                <b class="text-gold">Rp 20.000</b>
-              </div>
-            </div>
-            <div class="mockup-channels">
-              <span class="chip chip-blue">WA</span>
-              <span class="chip chip-gold">Reseller</span>
-              <span class="chip chip-orange">Shopee</span>
-              <span class="chip chip-dark">TikTok</span>
-            </div>
-            <div class="mockup-foot">Otomatis hitung pcs, untung/bungkus, & total untung</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="keunggulan" class="features-section">
-      <div class="section-container">
-        <div class="section-head">
-          <span class="section-eyebrow">Keunggulan</span>
-          <h2>Dibuat Khusus agar Tidak Bikin Pusing</h2>
-          <p>Fokus pada jualan dan produksi, urusan hitung modal hingga harga marketplace biar aplikasi ini yang bereskan.</p>
-        </div>
-
-        <div class="features-grid">
-          <div class="feature-card">
-            <div class="feature-icon blue">Rp</div>
-            <h3>Mode Cepat & Hitung per Gram</h3>
-            <p>Cukup ketik total belanja dan total berat matang (gram). Jumlah bungkus, modal per bungkus, dan total untung langsung terlihat jelas.</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon gold">+Rp</div>
-            <h3>Rincian Biaya Marketplace</h3>
-            <p>Biaya admin, layanan/ongkir XTRA, proses pesanan, dan promo tersimpan rapi di balik menu lipat yang bersih.</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon green">XL</div>
-            <h3>Impor/Ekspor Excel, PDF & WA</h3>
-            <p>Punya catatan di Excel? Impor lewat Mode Rinci, lalu unduh laporan ke PDF/Excel atau salin daftar harga ke WhatsApp.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="cara-pakai" class="steps-section">
-      <div class="section-container">
-        <div class="section-head">
-          <span class="section-eyebrow">Alur Sederhana</span>
-          <h2>3 Langkah dari Nota Belanja ke Harga Jual</h2>
-          <p>Bisa dikerjakan langsung dari HP sambil beres-beres dapur.</p>
-        </div>
-
-        <div class="steps-grid">
-          <div class="step-card">
-            <div class="step-num">1</div>
-            <h3>Isi Total Modal</h3>
-            <p>Gabungkan belanjaan bahan, minyak, gas, dan kemasan dalam satu angka di Mode Cepat—atau pakai Mode Rinci untuk daftar per item.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">2</div>
-            <h3>Masukkan Hasil Gram / Pcs</h3>
-            <p>Ketik total berat matang dan berat per bungkus agar jumlah pcs, untung per bungkus, dan total untung otomatis terhitung.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">3</div>
-            <h3>Lihat & Bagikan Harga</h3>
-            <p>Semua harga langsung berubah otomatis. Tinggal unduh laporan PDF/Excel atau salin daftar harga untuk WA dan toko online.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="cta-banner-section">
-      <div class="section-container">
-        <div class="cta-banner">
-          <div>
-            <h2>Siap Tentukan Harga Keripik Bayam Hari Ini?</h2>
-            <p>Semua perhitungan modal dan laba langsung tampil rapi dalam satu layar.</p>
-          </div>
-          <button class="btn btn-gold btn-lg" id="startBtnBottom">Buka Kalkulator →</button>
-        </div>
-      </div>
-    </section>
-
-    <footer class="footer">
-      <div class="footer-container">
-        <strong>Keripik Bayam Anisa</strong>
-        <span>Alat Bantu Hitung Modal & Harga Jual UMKM</span>
-      </div>
-    </footer>
-  </main>
-
-  <main id="dashboardPage" class="dashboard-section" style="display: none;">
-    <div class="container">
-
-      <div class="dash-header">
-        <div>
-          <span class="dash-tag">Panel Perhitungan Aktif</span>
-          <h2>Dashboard Harga Jual</h2>
-          <p>Pilih <strong>Mode Cepat</strong> untuk hitung total per produksi, atau <strong>Mode Rinci</strong> untuk daftar bahan.</p>
-        </div>
-        <div class="header-tools">
-          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;" />
-          <button class="btn btn-outline btn-sm" id="loadExcelBtn">Impor Excel / CSV</button>
-          <button class="btn btn-success btn-sm" id="exportExcelBtn">Ekspor Excel</button>
-          <button class="btn btn-danger btn-sm" id="exportPdfBtn">Ekspor PDF</button>
-        </div>
-      </div>
-
-      <div class="channel-grid">
-        <div class="channel-card primary-card">
-          <span class="channel-label">Harga Langsung (WA / Offline)</span>
-          <strong class="channel-price" id="priceDirect">Rp 0</strong>
-          <small id="profitDirect">Untung bersih: Rp 0 / bks</small>
-        </div>
-        <div class="channel-card">
-          <span class="channel-label">Harga Reseller</span>
-          <strong class="channel-price" id="priceReseller">Rp 0</strong>
-          <small id="profitReseller">Untung: Rp 0 / bks</small>
-        </div>
-        <div class="channel-card accent-orange">
-          <span class="channel-label">Harga Shopee</span>
-          <strong class="channel-price text-orange" id="priceShopee">Rp 0</strong>
-          <small id="noteShopee">Total biaya tambahan: Rp 0</small>
-        </div>
-        <div class="channel-card accent-dark">
-          <span class="channel-label">Harga TikTok Shop</span>
-          <strong class="channel-price text-dark" id="priceTiktok">Rp 0</strong>
-          <small id="noteTiktok">Total biaya tambahan: Rp 0</small>
-        </div>
-      </div>
-
-      <div class="dash-grid">
-        <div class="col-left">
-          <div class="card">
-            <div class="mode-tabs">
-              <button type="button" class="mode-tab active" id="tabQuick">Mode Cepat (Total)</button>
-              <button type="button" class="mode-tab" id="tabDetail">Mode Rinci (Bahan)</button>
-            </div>
-
-            <div id="quickModePanel">
-              <div class="form-group" style="margin-bottom: 14px;">
-                <label for="quickTotalModal">Total Modal Sekali Produksi (Rp)</label>
-                <input type="number" id="quickTotalModal" min="0" inputmode="numeric" value="350000" placeholder="Contoh: 350000" />
-                <small class="field-hint">Gabungan semua biaya: bayam, tepung, minyak, bumbu, gas, kemasan, dan tenaga kerja.</small>
-              </div>
-            </div>
-
-            <div id="detailModePanel" style="display: none;">
-              <div class="card-header" style="margin-top: 4px;">
-                <h3>Daftar Bahan Baku & Kemasan</h3>
-                <span class="badge" id="itemCountBadge">0 item</span>
-              </div>
-
-              <form id="ingredientForm" class="input-panel">
-                <input type="hidden" id="editIndex" value="-1" />
-                <div class="form-row-main">
-                  <div class="form-group">
-                    <label for="ingName">Nama Bahan</label>
-                    <input type="text" id="ingName" placeholder="Contoh: Minyak Sunco" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="ingCost">Total Harga (Rp)</label>
-                    <input type="number" id="ingCost" min="0" inputmode="numeric" placeholder="Contoh: 135300" required />
-                  </div>
-                </div>
-                <div class="form-row-sub">
-                  <div class="form-group">
-                    <label for="ingQty">Jumlah</label>
-                    <input type="number" id="ingQty" min="0.01" step="0.01" inputmode="decimal" value="1" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="ingUnit">Satuan</label>
-                    <select id="ingUnit">
-                      <option value="pcs">pcs</option>
-                      <option value="ikat">ikat</option>
-                      <option value="kg">kg</option>
-                      <option value="gram">gram</option>
-                      <option value="liter">liter</option>
-                      <option value="bungkus">bungkus</option>
-                      <option value="paket">paket</option>
-                    </select>
-                  </div>
-                  <div class="form-group btn-align">
-                    <button type="submit" class="btn btn-primary" id="submitBtn">+ Tambah</button>
-                    <button type="button" class="btn btn-danger" id="cancelEditBtn" style="display:none;">Batal</button>
-                  </div>
-                </div>
-              </form>
-
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Bahan / Kemasan</th>
-                      <th>Qty</th>
-                      <th>Biaya</th>
-                      <th style="text-align:right;">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="ingredientsBody"></tbody>
-                </table>
-              </div>
-              <div class="table-footer" style="margin-bottom: 14px;">
-                <span>Total Biaya Bahan:</span>
-                <strong id="totalIngredients">Rp 0</strong>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="form-group">
-                  <label for="laborCost">Tenaga Kerja (Rp)</label>
-                  <input type="number" id="laborCost" min="0" inputmode="numeric" value="0" placeholder="0" />
-                </div>
-                <div class="form-group">
-                  <label for="overheadCost">Gas & Listrik (Rp)</label>
-                  <input type="number" id="overheadCost" min="0" inputmode="numeric" value="0" placeholder="0" />
-                </div>
-              </div>
-            </div>
-
-            <div class="shared-yield-box">
-              <div class="form-grid-2" style="margin-bottom: 12px;">
-                <div class="form-group">
-                  <label for="totalGram">Total Hasil Matang (gram)</label>
-                  <input type="number" id="totalGram" min="0" inputmode="numeric" value="5000" placeholder="Contoh: 5000" />
-                </div>
-                <div class="form-group">
-                  <label for="gramPerPack">Berat per Bungkus (gram)</label>
-                  <input type="number" id="gramPerPack" min="0" inputmode="numeric" value="100" placeholder="Contoh: 100" />
-                </div>
-              </div>
-
-              <div class="form-grid-2" style="margin-bottom: 12px;">
-                <div class="form-group">
-                  <label for="yieldPcs">Hasil Jadi (Bungkus / Pcs)</label>
-                  <input type="number" id="yieldPcs" min="1" inputmode="numeric" value="50" placeholder="Contoh: 50" />
-                </div>
-                <div class="form-group">
-                  <label for="roundTo">Pembulatan Harga</label>
-                  <select id="roundTo">
-                    <option value="100">Rp 100</option>
-                    <option value="500" selected>Rp 500</option>
-                    <option value="1000">Rp 1.000</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="kpi-mini-row">
-                <div class="kpi-mini">
-                  <small>Modal Total</small>
-                  <strong id="totalModalText">Rp 0</strong>
-                </div>
-                <div class="kpi-mini">
-                  <small>HPP / Bungkus</small>
-                  <strong id="hppPerUnit">Rp 0</strong>
-                </div>
-                <div class="kpi-mini">
-                  <small>Balik Modal</small>
-                  <strong id="bepUnits">0 bks</strong>
-                </div>
-              </div>
-
-              <div class="profit-highlight-box">
-                <div class="profit-main">
-                  <small>Total Untung Bersih (1x Produksi)</small>
-                  <strong id="totalProfitText">Rp 0</strong>
-                </div>
-                <div class="profit-sub">
-                  <div>
-                    <small>Modal / Bungkus</small>
-                    <b id="modalPerPackText">Rp 0</b>
-                  </div>
-                  <div>
-                    <small>Untung / Bungkus</small>
-                    <b id="profitPerPackText">Rp 0</b>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h3>Riwayat Tersimpan</h3>
-              <button class="btn btn-danger btn-sm" id="clearHistoryBtn">Hapus Semua</button>
-            </div>
-            <div id="historyList">
-              <div class="empty-state">Belum ada catatan tersimpan.</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-right">
-          <div class="card">
-            <div class="card-header">
-              <h3>Untung & Biaya Marketplace</h3>
-            </div>
-
-            <div class="margin-box">
-              <div class="margin-head">
-                <label for="marginRange">Target Untung Langsung</label>
-                <strong id="marginLabel">40%</strong>
-              </div>
-              <input type="range" id="marginRange" min="10" max="150" value="40" />
-            </div>
-
-            <div class="form-group" style="margin-bottom: 14px;">
-              <label for="resellerMargin">Target Untung Reseller (%)</label>
-              <input type="number" id="resellerMargin" min="5" max="100" inputmode="decimal" value="20" />
-            </div>
-
-            <details class="channel-fee-box shopee-box">
-              <summary class="channel-fee-title">
-                <span>Shopee • <em>Lihat / Ubah Rincian</em></span>
-                <strong id="shopeeExtraTotal">+ Rp 0</strong>
-              </summary>
-              <div class="channel-fee-body">
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="shopeeAdmin">Biaya Admin (Rp)</label>
-                    <input type="number" id="shopeeAdmin" min="0" step="100" inputmode="numeric" value="2000" />
-                  </div>
-                  <div class="form-group">
-                    <label for="shopeeService">Layanan / Ongkir XTRA (Rp)</label>
-                    <input type="number" id="shopeeService" min="0" step="100" inputmode="numeric" value="2500" />
-                  </div>
-                </div>
-                <div class="form-grid-2" style="margin-bottom: 0;">
-                  <div class="form-group">
-                    <label for="shopeeProcess">Proses Pesanan (Rp)</label>
-                    <input type="number" id="shopeeProcess" min="0" step="100" inputmode="numeric" value="1250" />
-                  </div>
-                  <div class="form-group">
-                    <label for="shopeePromo">Promo / Voucher Toko (Rp)</label>
-                    <input type="number" id="shopeePromo" min="0" step="100" inputmode="numeric" value="4250" />
-                  </div>
-                </div>
-              </div>
-            </details>
-
-            <details class="channel-fee-box tiktok-box">
-              <summary class="channel-fee-title">
-                <span>TikTok Shop • <em>Lihat / Ubah Rincian</em></span>
-                <strong id="tiktokExtraTotal">+ Rp 0</strong>
-              </summary>
-              <div class="channel-fee-body">
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="tiktokAdmin">Biaya Admin (Rp)</label>
-                    <input type="number" id="tiktokAdmin" min="0" step="100" inputmode="numeric" value="2000" />
-                  </div>
-                  <div class="form-group">
-                    <label for="tiktokService">Layanan / Ongkir XTRA (Rp)</label>
-                    <input type="number" id="tiktokService" min="0" step="100" inputmode="numeric" value="2500" />
-                  </div>
-                </div>
-                <div class="form-grid-2" style="margin-bottom: 0;">
-                  <div class="form-group">
-                    <label for="tiktokProcess">Proses Pesanan (Rp)</label>
-                    <input type="number" id="tiktokProcess" min="0" step="100" inputmode="numeric" value="1250" />
-                  </div>
-                  <div class="form-group">
-                    <label for="tiktokPromo">Promo / Voucher Toko (Rp)</label>
-                    <input type="number" id="tiktokPromo" min="0" step="100" inputmode="numeric" value="4250" />
-                  </div>
-                </div>
-              </div>
-            </details>
-
-            <p class="helper-note">
-              Harga Shopee & TikTok dihitung dari <strong>Harga Langsung + Admin + Layanan/Ongkir XTRA + Proses Pesanan + Promo/Voucher</strong> agar untung bersih Ibu tetap aman.
-            </p>
-
-            <div class="action-buttons">
-              <button class="btn btn-primary" id="saveHistoryBtn">Simpan Catatan</button>
-              <button class="btn btn-success" id="copyWaBtn">Salin untuk WA</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
+        <button type="submit" class="btn btn-primary full">Simpan Produksi</button>
+      </form>
     </div>
-  </main>
+  </div>
 
-  <div class="toast" id="toast">Berhasil!</div>
+  <div id="modalPartner" class="modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3>Kirim ke Mitra / Toko</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <form id="formPartner">
+        <div class="field"><label>Tanggal</label><input type="date" id="partDate" required /></div>
+        <div class="field"><label>Nama Mitra / Toko</label><input type="text" id="partName" placeholder="Contoh: Toko Oleh-Oleh Kuningan" required /></div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Ukuran</label>
+            <select id="partSize">
+              <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+            </select>
+          </div>
+          <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="partPcs" min="1" inputmode="numeric" value="10" required /></div>
+        </div>
+        <div class="field"><label>Harga Jual / Pcs (Rp)</label><input type="number" id="partPrice" min="0" inputmode="numeric" placeholder="10000" required /></div>
+        <button type="submit" class="btn btn-primary full">Simpan Pengiriman</button>
+      </form>
+    </div>
+  </div>
 
-  <script src="script.js?v=13"></script>
+  <div id="modalMaterial" class="modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3>Catat Stok Bahan</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <form id="formMaterial">
+        <div class="field"><label>Nama Bahan</label><input type="text" id="matName" placeholder="Contoh: Tepung Beras" required /></div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Jenis</label>
+            <select id="matType"><option value="in">Masuk (+)</option><option value="out">Keluar (-)</option></select>
+          </div>
+          <div class="field"><label>Jumlah</label><input type="number" id="matQty" min="0.1" step="0.1" value="1" required /></div>
+        </div>
+        <div class="field"><label>Satuan</label><input type="text" id="matUnit" value="kg" required /></div>
+        <button type="submit" class="btn btn-primary full">Simpan Bahan</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalCash" class="modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3>Catat Buku Kas</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <form id="formCash">
+        <div class="field"><label>Tanggal</label><input type="date" id="cashDate" required /></div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Jenis</label>
+            <select id="cashType"><option value="in">Uang Masuk</option><option value="out">Pengeluaran</option></select>
+          </div>
+          <div class="field"><label>Nominal (Rp)</label><input type="number" id="cashAmount" min="1" inputmode="numeric" required /></div>
+        </div>
+        <div class="field"><label>Keterangan</label><input type="text" id="cashNote" placeholder="Contoh: Beli minyak & bayam" required /></div>
+        <button type="submit" class="btn btn-primary full">Simpan Kas</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalSale" class="modal">
+    <div class="modal-box">
+      <div class="modal-head"><h3>Catat Penjualan</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
+      <form id="formSale">
+        <div class="field"><label>Tanggal</label><input type="date" id="saleDate" required /></div>
+        <div class="field"><label>Pelanggan / Channel</label><input type="text" id="saleCustomer" placeholder="Contoh: Offline / WA / Shopee" required /></div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Ukuran</label>
+            <select id="saleSize">
+              <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+            </select>
+          </div>
+          <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="salePcs" min="1" inputmode="numeric" value="1" required /></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field"><label>Harga Jual / Pcs (Rp)</label><input type="number" id="salePrice" min="0" inputmode="numeric" required /></div>
+          <div class="field"><label>Modal / Pcs (Rp)</label><input type="number" id="saleCost" min="0" inputmode="numeric" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary full">Simpan Transaksi</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Tersimpan!</div>
+
+  <script src="script.js?v=15"></script>
 </body>
 </html>
