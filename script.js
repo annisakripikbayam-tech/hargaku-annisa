@@ -1,5 +1,6 @@
 let ingredients = JSON.parse(localStorage.getItem('kba_ingredients_single')) || [];
 let historyData = JSON.parse(localStorage.getItem('kba_history_single')) || [];
+let currentMode = localStorage.getItem('kba_mode_single') || 'quick';
 
 const landingPage = document.getElementById('landingPage');
 const dashboardPage = document.getElementById('dashboardPage');
@@ -9,6 +10,12 @@ const navDashboard = document.getElementById('navDashboard');
 const goHomeBtn = document.getElementById('goHomeBtn');
 const startBtn = document.getElementById('startBtn');
 const startBtnBottom = document.getElementById('startBtnBottom');
+
+const tabQuick = document.getElementById('tabQuick');
+const tabDetail = document.getElementById('tabDetail');
+const quickModePanel = document.getElementById('quickModePanel');
+const detailModePanel = document.getElementById('detailModePanel');
+const quickTotalModalInput = document.getElementById('quickTotalModal');
 
 const loadExcelBtn = document.getElementById('loadExcelBtn');
 const excelFileInput = document.getElementById('excelFileInput');
@@ -26,6 +33,8 @@ const ingredientsBody = document.getElementById('ingredientsBody');
 const itemCountBadge = document.getElementById('itemCountBadge');
 const laborInput = document.getElementById('laborCost');
 const overheadInput = document.getElementById('overheadCost');
+const totalGramInput = document.getElementById('totalGram');
+const gramPerPackInput = document.getElementById('gramPerPack');
 const yieldInput = document.getElementById('yieldPcs');
 const roundInput = document.getElementById('roundTo');
 const marginRange = document.getElementById('marginRange');
@@ -44,6 +53,42 @@ const tiktokPromoInput = document.getElementById('tiktokPromo');
 
 const historyList = document.getElementById('historyList');
 const toast = document.getElementById('toast');
+
+function syncYieldFromGram() {
+  const totalGram = Number(totalGramInput?.value) || 0;
+  const gramPerPack = Number(gramPerPackInput?.value) || 0;
+  if (totalGram > 0 && gramPerPack > 0 && yieldInput) {
+    yieldInput.value = Math.max(1, Math.floor(totalGram / gramPerPack));
+  }
+}
+
+[totalGramInput, gramPerPackInput].filter(Boolean).forEach((el) => {
+  el.addEventListener('input', () => {
+    syncYieldFromGram();
+    saveSettings();
+    calculate();
+  });
+});
+
+function setMode(mode) {
+  currentMode = mode === 'detail' ? 'detail' : 'quick';
+  localStorage.setItem('kba_mode_single', currentMode);
+  if (currentMode === 'quick') {
+    tabQuick.classList.add('active');
+    tabDetail.classList.remove('active');
+    quickModePanel.style.display = 'block';
+    detailModePanel.style.display = 'none';
+  } else {
+    tabQuick.classList.remove('active');
+    tabDetail.classList.add('active');
+    quickModePanel.style.display = 'none';
+    detailModePanel.style.display = 'block';
+  }
+  calculate();
+}
+
+tabQuick.addEventListener('click', () => setMode('quick'));
+tabDetail.addEventListener('click', () => setMode('detail'));
 
 function showPage(page) {
   if (page === 'home') {
@@ -170,9 +215,9 @@ excelFileInput.addEventListener('change', (e) => {
       if (yieldInput && Number(yieldInput.value) <= 1) yieldInput.value = 50;
 
       saveState();
-      if (typeof saveSettings === 'function') saveSettings();
+      saveSettings();
       renderIngredients();
-      calculate();
+      setMode('detail');
       showToast(`Berhasil impor ${imported.length} item dari ${file.name}!`);
     } catch (err) {
       console.error('Excel import error:', err);
@@ -203,6 +248,9 @@ function saveState() {
 
 function saveSettings() {
   const settings = {
+    quickTotalModal: quickTotalModalInput?.value ?? '350000',
+    totalGram: totalGramInput?.value ?? '5000',
+    gramPerPack: gramPerPackInput?.value ?? '100',
     labor: laborInput?.value ?? '0',
     overhead: overheadInput?.value ?? '0',
     yieldPcs: yieldInput?.value ?? '50',
@@ -224,13 +272,19 @@ function saveSettings() {
 function loadSettings() {
   const saved = JSON.parse(localStorage.getItem('kba_settings_single'));
   if (!saved) {
+    if (quickTotalModalInput) quickTotalModalInput.value = 350000;
+    if (totalGramInput) totalGramInput.value = 5000;
+    if (gramPerPackInput) gramPerPackInput.value = 100;
     if (yieldInput) yieldInput.value = 50;
     return;
   }
+  if (saved.quickTotalModal !== undefined && quickTotalModalInput) quickTotalModalInput.value = saved.quickTotalModal;
+  if (saved.totalGram !== undefined && totalGramInput) totalGramInput.value = saved.totalGram;
+  if (saved.gramPerPack !== undefined && gramPerPackInput) gramPerPackInput.value = saved.gramPerPack;
   if (saved.labor !== undefined && laborInput) laborInput.value = saved.labor;
   if (saved.overhead !== undefined && overheadInput) overheadInput.value = saved.overhead;
   if (yieldInput) {
-    yieldInput.value = (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 1) ? saved.yieldPcs : 50;
+    yieldInput.value = (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 0) ? saved.yieldPcs : 50;
   }
   if (saved.roundTo !== undefined && roundInput) roundInput.value = saved.roundTo;
   if (saved.marginRange !== undefined && marginRange) marginRange.value = saved.marginRange;
@@ -326,6 +380,7 @@ function calculate() {
   const totalIngredients = ingredients.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
   const labor = Number(laborInput?.value) || 0;
   const overhead = Number(overheadInput?.value) || 0;
+  const quickTotal = Math.max(0, Number(quickTotalModalInput?.value) || 0);
   const yieldPcs = Number(yieldInput?.value) || 0;
   const roundStep = Math.max(1, Number(roundInput?.value) || 500);
 
@@ -350,21 +405,28 @@ function calculate() {
   if (shopeeExtraEl) shopeeExtraEl.textContent = `+ ${formatRp(shopeeTotalExtra)}`;
   if (tiktokExtraEl) tiktokExtraEl.textContent = `+ ${formatRp(tiktokTotalExtra)}`;
 
-  const totalModal = totalIngredients + labor + overhead;
+  const totalModal = currentMode === 'quick' ? quickTotal : (totalIngredients + labor + overhead);
   document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
   document.getElementById('totalModalText').textContent = formatRp(totalModal);
+
+  const modalPerPackEl = document.getElementById('modalPerPackText');
+  const profitPerPackEl = document.getElementById('profitPerPackText');
+  const totalProfitEl = document.getElementById('totalProfitText');
 
   if (totalModal <= 0 || yieldPcs <= 0) {
     document.getElementById('hppPerUnit').textContent = 'Rp 0';
     document.getElementById('bepUnits').textContent = '0 bks';
     document.getElementById('priceDirect').textContent = 'Rp 0';
-    document.getElementById('profitDirect').textContent = 'Isi bahan & hasil jadi dulu';
+    document.getElementById('profitDirect').textContent = 'Isi modal & hasil jadi dulu';
     document.getElementById('priceReseller').textContent = 'Rp 0';
     document.getElementById('profitReseller').textContent = 'Untung: Rp 0 / bks';
     document.getElementById('priceShopee').textContent = 'Rp 0';
     document.getElementById('noteShopee').textContent = `Tambahan biaya: ${formatRp(shopeeTotalExtra)}`;
     document.getElementById('priceTiktok').textContent = 'Rp 0';
     document.getElementById('noteTiktok').textContent = `Tambahan biaya: ${formatRp(tiktokTotalExtra)}`;
+    if (modalPerPackEl) modalPerPackEl.textContent = 'Rp 0';
+    if (profitPerPackEl) profitPerPackEl.textContent = 'Rp 0';
+    if (totalProfitEl) totalProfitEl.textContent = 'Rp 0';
     return { totalModal: 0 };
   }
 
@@ -380,8 +442,16 @@ function calculate() {
   const priceTiktok = roundUp(priceDirect + tiktokTotalExtra, roundStep);
   const bepUnits = priceDirect > 0 ? Math.ceil(totalModal / priceDirect) : 0;
 
+  const totalGram = Number(totalGramInput?.value) || 0;
+  const gramPerPack = Number(gramPerPackInput?.value) || 0;
+  const totalProfit = profitDirect * yieldPcs;
+
   document.getElementById('hppPerUnit').textContent = formatRp(hppPerUnit);
   document.getElementById('bepUnits').textContent = `${bepUnits} bks`;
+
+  if (modalPerPackEl) modalPerPackEl.textContent = formatRp(hppPerUnit);
+  if (profitPerPackEl) profitPerPackEl.textContent = formatRp(profitDirect);
+  if (totalProfitEl) totalProfitEl.textContent = formatRp(totalProfit);
 
   document.getElementById('priceDirect').textContent = formatRp(priceDirect);
   document.getElementById('profitDirect').textContent = `Untung bersih: ${formatRp(profitDirect)} / bks`;
@@ -397,6 +467,10 @@ function calculate() {
 
   return {
     totalModal,
+    mode: currentMode,
+    totalGram,
+    gramPerPack,
+    totalProfit,
     hppPerUnit,
     yieldPcs,
     priceDirect,
@@ -428,13 +502,14 @@ function renderHistory() {
     <div class="history-item">
       <div>
         <strong>WA ${formatRp(h.priceDirect)}</strong> | Shopee ${formatRp(h.priceShopee)} | TikTok ${formatRp(h.priceTiktok)}
-        <div class="history-meta">${h.date} • Reseller ${formatRp(h.priceReseller)} • HPP ${formatRp(h.hppPerUnit)}</div>
+        <div class="history-meta">${h.date} • ${h.yieldPcs} bks • Total Untung ${formatRp(h.totalProfit || 0)}</div>
       </div>
     </div>
   `).join('');
 }
 
 const realtimeInputs = [
+  quickTotalModalInput,
   laborInput,
   overheadInput,
   yieldInput,
@@ -465,7 +540,7 @@ realtimeInputs.forEach((el) => {
 document.getElementById('saveHistoryBtn').addEventListener('click', () => {
   const res = calculate();
   if (res.totalModal <= 0) {
-    showToast('Masukkan minimal satu bahan & hasil jadi dulu.');
+    showToast('Masukkan total modal & hasil jadi dulu.');
     return;
   }
   historyData.unshift({
@@ -494,6 +569,8 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
     `*Daftar Harga Keripik Bayam Anisa*\n` +
     `• Modal Total (${res.yieldPcs} bks): ${formatRp(res.totalModal)}\n` +
     `• Modal / Bungkus (HPP): ${formatRp(res.hppPerUnit)}\n` +
+    `• Untung / Bungkus: ${formatRp(res.profitDirect)}\n` +
+    `• *Total Untung Bersih (1x Produksi): ${formatRp(res.totalProfit)}*\n\n` +
     `• *Harga Langsung (WA/Offline): ${formatRp(res.priceDirect)}*\n` +
     `• *Harga Reseller: ${formatRp(res.priceReseller)}*\n\n` +
     `*Shopee: ${formatRp(res.priceShopee)}* (+${formatRp(res.shopeeTotalExtra)})\n` +
@@ -530,19 +607,20 @@ document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
   const summaryRows = [
     ['Laporan HPP & Harga Jual - Keripik Bayam Anisa'],
     ['Tanggal', new Date().toLocaleString('id-ID')],
+    ['Mode Perhitungan', res.mode === 'quick' ? 'Mode Cepat (Total per Produksi)' : 'Mode Rinci (Daftar Bahan)'],
     [],
-    ['RINGKASAN MODAL & HPP', 'NILAI'],
-    ['Total Biaya Bahan', ingredients.reduce((sum, item) => sum + (Number(item.cost) || 0), 0)],
-    ['Biaya Tenaga Kerja', Number(laborInput?.value) || 0],
-    ['Biaya Gas & Listrik', Number(overheadInput?.value) || 0],
+    ['RINGKASAN PRODUKSI & HPP', 'NILAI'],
     ['Modal Total Produksi', res.totalModal],
-    ['Hasil Jadi (Bungkus)', res.yieldPcs],
-    ['HPP / Bungkus', Math.round(res.hppPerUnit)],
+    ['Total Hasil Matang (gram)', res.totalGram],
+    ['Berat per Bungkus (gram)', res.gramPerPack],
+    ['Hasil Jadi (Bungkus / Pcs)', res.yieldPcs],
+    ['Modal / Bungkus (HPP)', Math.round(res.hppPerUnit)],
+    ['Untung / Bungkus', Math.round(res.profitDirect)],
+    ['Total Untung Bersih (1x Produksi)', Math.round(res.totalProfit)],
     ['Balik Modal (Offline)', `${res.bepUnits} bks`],
     [],
     ['HARGA JUAL PER CHANNEL', 'HARGA / BKS'],
     ['Harga Langsung (WA / Offline)', res.priceDirect],
-    ['Untung Bersih Langsung / Bks', Math.round(res.profitDirect)],
     ['Harga Reseller', res.priceReseller],
     ['Harga Shopee', res.priceShopee],
     ['Harga TikTok Shop', res.priceTiktok],
@@ -556,23 +634,24 @@ document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
   ];
 
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!cols'] = [{ wch: 32 }, { wch: 20 }, { wch: 20 }];
+  wsSummary['!cols'] = [{ wch: 34 }, { wch: 24 }, { wch: 20 }];
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan Harga');
 
-  const bahanRows = [
-    ['No', 'Nama Bahan / Kemasan', 'Jumlah', 'Satuan', 'Total Biaya (Rp)'],
-    ...ingredients.map((item, idx) => [
-      idx + 1,
-      item.name,
-      Number(item.qty) || 1,
-      item.unit,
-      Number(item.cost) || 0
-    ])
-  ];
-
-  const wsBahan = XLSX.utils.aoa_to_sheet(bahanRows);
-  wsBahan['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(wb, wsBahan, 'Daftar Bahan');
+  if (ingredients.length > 0 && res.mode === 'detail') {
+    const bahanRows = [
+      ['No', 'Nama Bahan / Kemasan', 'Jumlah', 'Satuan', 'Total Biaya (Rp)'],
+      ...ingredients.map((item, idx) => [
+        idx + 1,
+        item.name,
+        Number(item.qty) || 1,
+        item.unit,
+        Number(item.cost) || 0
+      ])
+    ];
+    const wsBahan = XLSX.utils.aoa_to_sheet(bahanRows);
+    wsBahan['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 18 }];
+    XLSX.utils.book_append_sheet(wb, wsBahan, 'Daftar Bahan');
+  }
 
   const dateTag = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `HPP-Keripik-Bayam-${dateTag}.xlsx`);
@@ -605,7 +684,7 @@ document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
 
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Dicetak: ${dateStr}`, 14, 30);
+  doc.text(`Dicetak: ${dateStr} • ${res.mode === 'quick' ? 'Mode Cepat' : 'Mode Rinci'}`, 14, 30);
 
   doc.autoTable({
     startY: 36,
@@ -636,22 +715,35 @@ document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
 
   doc.autoTable({
     startY: doc.lastAutoTable.finalY + 8,
-    head: [['No', 'Nama Bahan / Kemasan', 'Qty', 'Total Biaya']],
+    head: [['Ringkasan Produksi', 'Nilai']],
     body: [
-      ...ingredients.map((item, idx) => [
+      ['Modal Total Sekali Produksi', formatRp(res.totalModal)],
+      ['Total Hasil Matang', `${res.totalGram} gram`],
+      ['Berat per Bungkus', `${res.gramPerPack} gram`],
+      ['Hasil Jadi', `${res.yieldPcs} bungkus`],
+      ['Modal / Bungkus (HPP)', formatRp(res.hppPerUnit)],
+      ['Untung / Bungkus', formatRp(res.profitDirect)],
+      ['Total Untung Bersih (1x Produksi)', formatRp(res.totalProfit)],
+      ['Balik Modal (Offline)', `${res.bepUnits} bungkus`]
+    ],
+    headStyles: { fillColor: [5, 150, 105] },
+    styles: { fontSize: 9, cellPadding: 2.8 }
+  });
+
+  if (res.mode === 'detail' && ingredients.length > 0) {
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['No', 'Nama Bahan / Kemasan', 'Qty', 'Total Biaya']],
+      body: ingredients.map((item, idx) => [
         idx + 1,
         item.name,
         `${item.qty} ${item.unit}`,
         formatRp(item.cost)
       ]),
-      ['', 'Tenaga Kerja', '-', formatRp(Number(laborInput?.value) || 0)],
-      ['', 'Gas & Listrik', '-', formatRp(Number(overheadInput?.value) || 0)],
-      ['', `TOTAL MODAL (${res.yieldPcs} bks)`, '', formatRp(res.totalModal)],
-      ['', 'HPP / Bungkus', '', formatRp(res.hppPerUnit)]
-    ],
-    headStyles: { fillColor: [5, 150, 105] },
-    styles: { fontSize: 9, cellPadding: 2.8 }
-  });
+      headStyles: { fillColor: [30, 64, 175] },
+      styles: { fontSize: 9, cellPadding: 2.8 }
+    });
+  }
 
   const dateTag = new Date().toISOString().slice(0, 10);
   doc.save(`HPP-Keripik-Bayam-${dateTag}.pdf`);
@@ -660,6 +752,5 @@ document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
 
 loadSettings();
 renderIngredients();
-calculate();
+setMode(currentMode);
 renderHistory();
-    
