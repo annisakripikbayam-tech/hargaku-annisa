@@ -1,11 +1,11 @@
 const SIZES = ['50', '65', '75', '100', '500', '1000'];
 const SIZE_LABEL = { '50': '50g', '65': '65g', '75': '75g', '100': '100g', '500': '500g', '1000': '1kg' };
 
-let prodLogs = JSON.parse(localStorage.getItem('kba_v15_prod')) || [];
-let partnerLogs = JSON.parse(localStorage.getItem('kba_v15_partner')) || [];
-let matLogs = JSON.parse(localStorage.getItem('kba_v15_mat')) || [];
-let cashLogs = JSON.parse(localStorage.getItem('kba_v15_cash')) || [];
-let salesLogs = JSON.parse(localStorage.getItem('kba_v15_sales')) || [];
+let prodLogs = JSON.parse(localStorage.getItem('kba_v16_prod')) || [];
+let partnerLogs = JSON.parse(localStorage.getItem('kba_v16_partner')) || [];
+let matLogs = JSON.parse(localStorage.getItem('kba_v16_mat')) || [];
+let cashLogs = JSON.parse(localStorage.getItem('kba_v16_cash')) || [];
+let salesLogs = JSON.parse(localStorage.getItem('kba_v16_sales')) || [];
 
 const today = new Date().toISOString().slice(0, 10);
 ['prodDate', 'partDate', 'cashDate', 'saleDate'].forEach((id) => {
@@ -28,9 +28,55 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2400);
 }
 
+const landingPage = document.getElementById('landingPage');
+const appPage = document.getElementById('appPage');
+const landingActions = document.getElementById('landingActions');
+const appDesktopNav = document.getElementById('appDesktopNav');
+const appBottomNav = document.getElementById('appBottomNav');
+
+function showApp() {
+  landingPage.style.display = 'none';
+  appPage.style.display = 'block';
+  landingActions.style.display = 'none';
+  if (window.innerWidth >= 768) {
+    appDesktopNav.style.display = 'flex';
+    appBottomNav.style.display = 'none';
+  } else {
+    appDesktopNav.style.display = 'none';
+    appBottomNav.style.display = 'grid';
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showLanding() {
+  landingPage.style.display = 'block';
+  appPage.style.display = 'none';
+  landingActions.style.display = 'flex';
+  appDesktopNav.style.display = 'none';
+  appBottomNav.style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+window.addEventListener('resize', () => {
+  if (appPage.style.display === 'block') {
+    if (window.innerWidth >= 768) {
+      appDesktopNav.style.display = 'flex';
+      appBottomNav.style.display = 'none';
+    } else {
+      appDesktopNav.style.display = 'none';
+      appBottomNav.style.display = 'grid';
+    }
+  }
+});
+
+document.getElementById('topOpenAppBtn').addEventListener('click', showApp);
+document.getElementById('startAppBtn').addEventListener('click', showApp);
+document.getElementById('goHomeBtn').addEventListener('click', showLanding);
+document.getElementById('backToHomeBtn').addEventListener('click', showLanding);
+
 function switchTab(tab) {
   document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
-  document.querySelectorAll('.b-nav-btn, .d-nav-btn').forEach((b) => {
+  document.querySelectorAll('.b-nav-btn, .d-nav-btn[data-tab]').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
   const map = { calc: 'tabCalc', stock: 'tabStock', cash: 'tabCash', sales: 'tabSales', report: 'tabReport' };
@@ -38,7 +84,7 @@ function switchTab(tab) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-document.querySelectorAll('.b-nav-btn, .d-nav-btn').forEach((btn) => {
+document.querySelectorAll('.b-nav-btn, .d-nav-btn[data-tab]').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
@@ -68,7 +114,8 @@ document.querySelectorAll('.modal').forEach((m) => {
 });
 
 const quickModalEl = document.getElementById('quickModal');
-const totalGramEl = document.getElementById('totalGram');
+const totalWeightEl = document.getElementById('totalWeight');
+const totalWeightUnitEl = document.getElementById('totalWeightUnit');
 const packSizeEl = document.getElementById('packSize');
 const yieldPcsEl = document.getElementById('yieldPcs');
 const packTypeEl = document.getElementById('packType');
@@ -80,9 +127,13 @@ const shopeeExtraEl = document.getElementById('shopeeExtra');
 const tiktokExtraEl = document.getElementById('tiktokExtra');
 
 function syncYield() {
-  const g = Number(totalGramEl.value) || 0;
+  const val = Number(totalWeightEl.value) || 0;
+  const mult = Number(totalWeightUnitEl.value) || 1;
+  const totalGram = val * mult;
   const s = Number(packSizeEl.value) || 0;
-  if (g > 0 && s > 0) yieldPcsEl.value = Math.max(1, Math.floor(g / s));
+  if (totalGram > 0 && s > 0) {
+    yieldPcsEl.value = Math.max(1, Math.floor(totalGram / s));
+  }
 }
 
 packTypeEl.addEventListener('change', () => {
@@ -90,7 +141,11 @@ packTypeEl.addEventListener('change', () => {
   calc();
 });
 
-[totalGramEl, packSizeEl].forEach((el) => el.addEventListener('input', () => { syncYield(); calc(); }));
+[totalWeightEl, totalWeightUnitEl, packSizeEl].forEach((el) => {
+  el.addEventListener('input', () => { syncYield(); calc(); });
+  el.addEventListener('change', () => { syncYield(); calc(); });
+});
+
 [quickModalEl, yieldPcsEl, packCostEl, marginRangeEl, resellerMarginEl, roundToEl, shopeeExtraEl, tiktokExtraEl].forEach((el) => {
   el.addEventListener('input', calc);
   el.addEventListener('change', calc);
@@ -129,18 +184,19 @@ function calc() {
   document.getElementById('saleCost').value = Math.round(hpp);
   document.getElementById('partPrice').value = pDirect;
 
-  localStorage.setItem('kba_v15_calc', JSON.stringify({
-    baseModal, g: totalGramEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, shExtra, ttExtra
+  localStorage.setItem('kba_v16_calc', JSON.stringify({
+    baseModal, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, shExtra, ttExtra
   }));
 
   return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok };
 }
 
 function loadCalc() {
-  const saved = JSON.parse(localStorage.getItem('kba_v15_calc'));
+  const saved = JSON.parse(localStorage.getItem('kba_v16_calc'));
   if (!saved) return;
   quickModalEl.value = saved.baseModal ?? 350000;
-  totalGramEl.value = saved.g ?? 5000;
+  totalWeightEl.value = saved.w ?? 5;
+  totalWeightUnitEl.value = saved.u ?? '1000';
   packSizeEl.value = saved.s ?? '100';
   yieldPcsEl.value = saved.pcs ?? 50;
   packTypeEl.value = saved.pType ?? 'stiker';
@@ -153,11 +209,11 @@ function loadCalc() {
 }
 
 function saveAll() {
-  localStorage.setItem('kba_v15_prod', JSON.stringify(prodLogs));
-  localStorage.setItem('kba_v15_partner', JSON.stringify(partnerLogs));
-  localStorage.setItem('kba_v15_mat', JSON.stringify(matLogs));
-  localStorage.setItem('kba_v15_cash', JSON.stringify(cashLogs));
-  localStorage.setItem('kba_v15_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v16_prod', JSON.stringify(prodLogs));
+  localStorage.setItem('kba_v16_partner', JSON.stringify(partnerLogs));
+  localStorage.setItem('kba_v16_mat', JSON.stringify(matLogs));
+  localStorage.setItem('kba_v16_cash', JSON.stringify(cashLogs));
+  localStorage.setItem('kba_v16_sales', JSON.stringify(salesLogs));
 }
 
 function renderAll() {
@@ -179,7 +235,7 @@ function renderAll() {
     ? '<div class="empty-msg">Belum ada catatan produksi.</div>'
     : prodLogs.map((p, i) => `
       <div class="row-card">
-        <div><strong>+${p.pcs} pcs (${SIZE_LABEL[p.size]})</strong><small>${p.date} • Kotor ${p.gross}g / Bersih ${p.net}g</small></div>
+        <div><strong>+${p.pcs} pcs (${SIZE_LABEL[p.size]})</strong><small>${p.date} • Kotor ${p.gross}${p.unit} / Bersih ${p.net}${p.unit}</small></div>
         <button class="btn btn-danger btn-xs" onclick="delItem('prod', ${i})">Hapus</button>
       </div>`).join('');
 
@@ -268,6 +324,7 @@ document.getElementById('formProd').addEventListener('submit', (e) => {
     date: document.getElementById('prodDate').value,
     gross: Number(document.getElementById('prodGross').value) || 0,
     net: Number(document.getElementById('prodNet').value) || 0,
+    unit: document.getElementById('prodWeightUnit').value,
     size: document.getElementById('prodSize').value,
     pcs: Number(document.getElementById('prodPcs').value) || 0
   });
@@ -298,7 +355,7 @@ document.getElementById('formMaterial').addEventListener('submit', (e) => {
     name: document.getElementById('matName').value.trim(),
     type: document.getElementById('matType').value,
     qty: Number(document.getElementById('matQty').value) || 0,
-    unit: document.getElementById('matUnit').value.trim()
+    unit: document.getElementById('matUnit').value
   });
   saveAll();
   renderAll();
