@@ -1,11 +1,19 @@
 const SIZES = ['50', '65', '75', '100', '500', '1000', 'ball'];
 const SIZE_LABEL = { '50': '50g', '65': '65g', '75': '75g', '100': '100g', '500': '500g', '1000': '1kg', 'ball': '1 ball' };
 
-let prodLogs = JSON.parse(localStorage.getItem('kba_v17_prod')) || [];
-let partnerLogs = JSON.parse(localStorage.getItem('kba_v17_partner')) || [];
-let matLogs = JSON.parse(localStorage.getItem('kba_v17_mat')) || [];
-let cashLogs = JSON.parse(localStorage.getItem('kba_v17_cash')) || [];
-let salesLogs = JSON.parse(localStorage.getItem('kba_v17_sales')) || [];
+let prodLogs = JSON.parse(localStorage.getItem('kba_v18_prod')) || [];
+let partnerLogs = JSON.parse(localStorage.getItem('kba_v18_partner')) || [];
+let matLogs = JSON.parse(localStorage.getItem('kba_v18_mat')) || [];
+let cashLogs = JSON.parse(localStorage.getItem('kba_v18_cash')) || [];
+let salesLogs = JSON.parse(localStorage.getItem('kba_v18_sales')) || [];
+let calcMode = localStorage.getItem('kba_v18_mode') || 'quick';
+let ingredients = JSON.parse(localStorage.getItem('kba_v18_ing')) || [
+  { name: 'Bayam Segar', cost: 40000 },
+  { name: 'Tepung Beras & Tapioka', cost: 75000 },
+  { name: 'Minyak Goreng', cost: 90000 },
+  { name: 'Bumbu & Rempah', cost: 45000 },
+  { name: 'Gas & Lain-lain', cost: 35000 }
+];
 
 const today = new Date().toISOString().slice(0, 10);
 ['prodDate', 'partDate', 'cashDate', 'saleDate'].forEach((id) => {
@@ -113,6 +121,122 @@ document.querySelectorAll('.modal').forEach((m) => {
   });
 });
 
+function getIngredientsTotal() {
+  return ingredients.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+}
+
+function renderIngredients() {
+  const list = document.getElementById('ingList');
+  if (!list) return;
+  list.innerHTML = ingredients.map((item, i) => `
+    <div class="ing-row">
+      <input type="text" value="${item.name.replace(/"/g, '&quot;')}" placeholder="Nama bahan" oninput="updateIng(${i}, 'name', this.value)" />
+      <input type="number" min="0" inputmode="numeric" value="${item.cost}" placeholder="Biaya Rp" oninput="updateIng(${i}, 'cost', this.value)" />
+      <button type="button" class="ing-del" onclick="removeIng(${i})">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('ingTotalText').textContent = rp(getIngredientsTotal());
+}
+
+window.updateIng = function(i, field, val) {
+  if (field === 'cost') ingredients[i].cost = Math.max(0, Number(val) || 0);
+  else ingredients[i].name = val;
+  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  document.getElementById('ingTotalText').textContent = rp(getIngredientsTotal());
+  calc();
+};
+
+window.removeIng = function(i) {
+  ingredients.splice(i, 1);
+  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  renderIngredients();
+  calc();
+};
+
+document.getElementById('addIngBtn').addEventListener('click', () => {
+  ingredients.push({ name: '', cost: 0 });
+  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  renderIngredients();
+  calc();
+});
+
+const importIngBtn = document.getElementById('importIngBtn');
+const ingExcelInput = document.getElementById('ingExcelInput');
+importIngBtn.addEventListener('click', () => {
+  ingExcelInput.value = '';
+  ingExcelInput.click();
+});
+
+function parseExcelNum(val) {
+  if (typeof val === 'number' && !isNaN(val)) return val;
+  if (val === null || val === undefined) return NaN;
+  let str = String(val).trim().replace(/[Rp\s]/gi, '');
+  if (!str) return NaN;
+  if (str.includes('.') && str.includes(',')) str = str.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(str)) str = str.replace(/\./g, '');
+  else if (/^\d{1,3}(,\d{3})+$/.test(str)) str = str.replace(/,/g, '');
+  else str = str.replace(/[^\d.-]/g, '');
+  const n = Number(str);
+  return isNaN(n) ? NaN : n;
+}
+
+ingExcelInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === 'undefined') { toast('Library Excel belum termuat.'); return; }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const parsed = [];
+      const skip = ['total', 'jumlah', 'subtotal', 'saldo', 'harga', 'biaya', 'bahan', 'nama'];
+      rows.forEach((row) => {
+        if (!Array.isArray(row)) return;
+        for (let i = 0; i < row.length - 1; i++) {
+          const name = String(row[i] ?? '').trim();
+          if (!name || name.length < 2) continue;
+          const low = name.toLowerCase();
+          if (skip.some((w) => low === w || low.startsWith(w + ' '))) continue;
+          const num = parseExcelNum(row[i + 1]);
+          if (!isNaN(num) && num >= 100) {
+            parsed.push({ name, cost: Math.round(num) });
+            break;
+          }
+        }
+      });
+      if (parsed.length === 0) {
+        toast('Tidak ada data bahan & biaya yang terbaca.');
+        return;
+      }
+      ingredients = parsed;
+      localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+      renderIngredients();
+      calc();
+      toast(`Berhasil impor ${parsed.length} bahan!`);
+    } catch {
+      toast('Gagal membaca file Excel/CSV.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function setCalcMode(mode) {
+  calcMode = mode;
+  localStorage.setItem('kba_v18_mode', mode);
+  document.querySelectorAll('.mode-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  document.getElementById('modeQuick').classList.toggle('active', mode === 'quick');
+  document.getElementById('modeDetail').classList.toggle('active', mode === 'detail');
+  calc();
+}
+
+document.querySelectorAll('.mode-tab').forEach((btn) => {
+  btn.addEventListener('click', () => setCalcMode(btn.dataset.mode));
+});
+
 const quickModalEl = document.getElementById('quickModal');
 const totalWeightEl = document.getElementById('totalWeight');
 const totalWeightUnitEl = document.getElementById('totalWeightUnit');
@@ -162,7 +286,9 @@ packTypeEl.addEventListener('change', () => {
 });
 
 function calc() {
-  const baseModal = Math.max(0, Number(quickModalEl.value) || 0);
+  const baseModal = calcMode === 'detail'
+    ? getIngredientsTotal()
+    : Math.max(0, Number(quickModalEl.value) || 0);
   const pcs = Math.max(1, Number(yieldPcsEl.value) || 1);
   const pCost = Math.max(0, Number(packCostEl.value) || 0);
   const totalModal = baseModal + (pCost * pcs);
@@ -196,15 +322,15 @@ function calc() {
 
   const mpVals = {};
   [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
-  localStorage.setItem('kba_v17_calc', JSON.stringify({
-    baseModal, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
+  localStorage.setItem('kba_v18_calc', JSON.stringify({
+    baseModal: quickModalEl.value, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
   }));
 
   return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, shExtra, ttExtra };
 }
 
 function loadCalc() {
-  const saved = JSON.parse(localStorage.getItem('kba_v17_calc'));
+  const saved = JSON.parse(localStorage.getItem('kba_v18_calc'));
   if (!saved) return;
   quickModalEl.value = saved.baseModal ?? 350000;
   totalWeightEl.value = saved.w ?? 5;
@@ -225,11 +351,11 @@ function loadCalc() {
 }
 
 function saveAll() {
-  localStorage.setItem('kba_v17_prod', JSON.stringify(prodLogs));
-  localStorage.setItem('kba_v17_partner', JSON.stringify(partnerLogs));
-  localStorage.setItem('kba_v17_mat', JSON.stringify(matLogs));
-  localStorage.setItem('kba_v17_cash', JSON.stringify(cashLogs));
-  localStorage.setItem('kba_v17_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v18_prod', JSON.stringify(prodLogs));
+  localStorage.setItem('kba_v18_partner', JSON.stringify(partnerLogs));
+  localStorage.setItem('kba_v18_mat', JSON.stringify(matLogs));
+  localStorage.setItem('kba_v18_cash', JSON.stringify(cashLogs));
+  localStorage.setItem('kba_v18_sales', JSON.stringify(salesLogs));
 }
 
 function getStockMap() {
@@ -486,5 +612,6 @@ document.getElementById('exportPdfBtn').addEventListener('click', () => {
 });
 
 loadCalc();
-calc();
+renderIngredients();
+setCalcMode(calcMode);
 renderAll();
