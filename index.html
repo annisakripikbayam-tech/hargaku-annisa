@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=19" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -41,7 +41,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga, Stok & Keuangan <span class="text-gradient">Dalam Satu Aplikasi</span></h1>
           <p>
-            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
+            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), rincian per bahan (bisa impor Excel), pantau stok produk jadi & stok mitra, buku kas, hingga laporan laba rugi dan neraca otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startAppBtn">Buka Aplikasi Sekarang →</button>
@@ -74,8 +74,8 @@
       <div class="feat-grid">
         <div class="feat-card">
           <div class="feat-icon blue">Rp</div>
-          <h3>Hitung Harga & Kemasan</h3>
-          <p>Input hasil matang pakai satuan gram, ons, atau kg. Lengkap dengan jenis kemasan (Stiker / Full Print) dan rincian biaya marketplace.</p>
+          <h3>Hitung Harga & Bahan</h3>
+          <p>Pilih mode Cepat atau Rinci per Bahan (bisa impor dari Excel). Lengkap dengan satuan gram, ons, kg, jenis kemasan, dan biaya marketplace.</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon green">ST</div>
@@ -127,12 +127,35 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Hitung Cepat Produksi</div>
-        <div class="field">
-          <label for="quickModal">Total Modal Produksi (Rp)</label>
-          <input type="number" id="quickModal" min="0" inputmode="numeric" value="350000" />
+        <div class="calc-mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="quick">Hitung Cepat</button>
+          <button type="button" class="mode-tab" data-mode="detail">Rinci per Bahan</button>
         </div>
-        <div class="form-grid-unit">
+
+        <div id="modeQuick" class="mode-panel active">
+          <div class="field">
+            <label for="quickModal">Total Modal Produksi (Rp)</label>
+            <input type="number" id="quickModal" min="0" inputmode="numeric" value="350000" />
+          </div>
+        </div>
+
+        <div id="modeDetail" class="mode-panel">
+          <div class="detail-head">
+            <small>Daftar Bahan & Biaya Produksi</small>
+            <div class="detail-actions">
+              <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+              <button type="button" class="btn btn-outline btn-xs" id="importExcelBtn">Impor Excel</button>
+              <button type="button" class="btn btn-primary btn-xs" id="addIngBtn">+ Bahan</button>
+            </div>
+          </div>
+          <div id="ingList" class="ing-list"></div>
+          <div class="ing-total-bar">
+            <span>Total Biaya Bahan</span>
+            <strong id="ingTotalText">Rp 0</strong>
+          </div>
+        </div>
+
+        <div class="form-grid-unit" style="margin-top:12px;">
           <div class="field">
             <label for="totalWeight">Hasil Matang</label>
             <input type="number" id="totalWeight" min="0" step="0.01" inputmode="decimal" value="5" />
@@ -329,6 +352,7 @@
         <button class="btn btn-success" id="exportExcelBtn">Unduh Excel Lengkap</button>
         <button class="btn btn-danger" id="exportPdfBtn">Unduh PDF</button>
       </div>
+      <p class="export-hint">File Excel berisi 6 sheet: Ringkasan (Laba Rugi & Neraca), Buku Kas, Penjualan, Stok Produk, Stok Mitra, dan Bahan Baku.</p>
     </section>
 
   </main>
@@ -479,6 +503,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=17"></script>
+  <script src="script.js?v=19"></script>
 </body>
 </html>
