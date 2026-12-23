@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -13,14 +13,18 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand" id="goHomeBtn">
         <span class="brand-logo">KB</span>
         <div class="brand-text">
           <strong>Keripik Bayam Anisa</strong>
           <small>Pembukuan & Kalkulator UMKM</small>
         </div>
       </div>
-      <nav class="desktop-nav">
+      <div class="topbar-actions" id="landingActions">
+        <button class="btn btn-primary btn-sm" id="topOpenAppBtn">Buka Aplikasi</button>
+      </div>
+      <nav class="desktop-nav" id="appDesktopNav" style="display: none;">
+        <button class="d-nav-btn" id="backToHomeBtn">Beranda</button>
         <button class="d-nav-btn active" data-tab="calc">Hitung</button>
         <button class="d-nav-btn" data-tab="stock">Stok</button>
         <button class="d-nav-btn" data-tab="cash">Kas</button>
@@ -30,7 +34,68 @@
     </div>
   </header>
 
-  <main class="app-container">
+  <main id="landingPage" class="landing-wrap">
+    <section class="hero-box">
+      <div class="hero-inner">
+        <div class="hero-text">
+          <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
+          <h1>Atur Harga, Stok & Keuangan <span class="text-gradient">Dalam Satu Aplikasi</span></h1>
+          <p>
+            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, kg, ons), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary btn-lg" id="startAppBtn">Buka Aplikasi Sekarang →</button>
+            <a href="#fitur" class="btn btn-outline btn-lg">Lihat Fitur</a>
+          </div>
+          <div class="hero-trust">
+            <span>✓ Tanpa Password</span>
+            <span>✓ Tersimpan Otomatis di HP</span>
+            <span>✓ Ekspor Excel & PDF</span>
+          </div>
+        </div>
+        <div class="hero-preview">
+          <div class="mock-card">
+            <small>Ringkasan Cepat</small>
+            <div class="mock-price">
+              <span>Harga WA / Offline</span>
+              <strong>Rp 10.000</strong>
+            </div>
+            <div class="mock-grid">
+              <div><small>Stok Produk</small><b>Otomatis</b></div>
+              <div><small>Laporan</small><b>Laba Rugi</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fitur" class="landing-section">
+      <h2>5 Fitur Utama dalam Satu Layar</h2>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-icon blue">Rp</div>
+          <h3>Hitung Harga & Kemasan</h3>
+          <p>Input hasil matang pakai satuan gram, kg, atau ons. Lengkap dengan pilihan jenis kemasan (Stiker / Full Print) dan harga marketplace.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon green">ST</div>
+          <h3>Stok, Mitra & Bahan</h3>
+          <p>Catat hasil produksi kotor/bersih, stok bahan keluar-masuk, serta pengiriman stok mitra yang otomatis memotong stok produk jadi.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon indigo">LK</div>
+          <h3>Buku Kas & Laporan</h3>
+          <p>Pantau uang masuk, pengeluaran, saldo kas, transaksi penjualan, hingga laporan Laba Rugi & Neraca siap unduh Excel/PDF.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <strong>Keripik Bayam Anisa</strong> • Pembukuan, Stok & Kalkulator Harga UMKM
+    </footer>
+  </main>
+
+  <main id="appPage" class="app-container" style="display: none;">
 
     <section id="tabCalc" class="tab-view active">
       <div class="hero-kpi blue">
@@ -63,14 +128,22 @@
 
       <div class="card">
         <div class="card-title">Hitung Cepat Produksi</div>
-        <div class="form-grid-2">
+        <div class="field">
+          <label for="quickModal">Total Modal Produksi (Rp)</label>
+          <input type="number" id="quickModal" min="0" inputmode="numeric" value="350000" />
+        </div>
+        <div class="form-grid-unit">
           <div class="field">
-            <label for="quickModal">Total Modal Produksi (Rp)</label>
-            <input type="number" id="quickModal" min="0" inputmode="numeric" value="350000" />
+            <label for="totalWeight">Hasil Matang</label>
+            <input type="number" id="totalWeight" min="0" step="0.01" inputmode="decimal" value="5" />
           </div>
           <div class="field">
-            <label for="totalGram">Hasil Matang (gram)</label>
-            <input type="number" id="totalGram" min="0" inputmode="numeric" value="5000" />
+            <label for="totalWeightUnit">Satuan</label>
+            <select id="totalWeightUnit">
+              <option value="1">gram</option>
+              <option value="100">ons</option>
+              <option value="1000" selected>kg</option>
+            </select>
           </div>
         </div>
         <div class="form-grid-2">
@@ -255,7 +328,7 @@
 
   </main>
 
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" id="appBottomNav" style="display: none;">
     <button class="b-nav-btn active" data-tab="calc">
       <span>💰</span><small>Hitung</small>
     </button>
@@ -278,10 +351,18 @@
       <div class="modal-head"><h3>Catat Hasil Produksi</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
       <form id="formProd">
         <div class="field"><label>Tanggal</label><input type="date" id="prodDate" required /></div>
-        <div class="form-grid-2">
-          <div class="field"><label>Hasil Kotor (gram)</label><input type="number" id="prodGross" min="0" inputmode="numeric" required /></div>
-          <div class="field"><label>Hasil Bersih (gram)</label><input type="number" id="prodNet" min="0" inputmode="numeric" required /></div>
+        <div class="form-grid-unit">
+          <div class="field"><label>Hasil Kotor</label><input type="number" id="prodGross" min="0" step="0.01" inputmode="decimal" required /></div>
+          <div class="field">
+            <label>Satuan</label>
+            <select id="prodWeightUnit">
+              <option value="gram">gram</option>
+              <option value="ons">ons</option>
+              <option value="kg" selected>kg</option>
+            </select>
+          </div>
         </div>
+        <div class="field"><label>Hasil Bersih (sesuai satuan di atas)</label><input type="number" id="prodNet" min="0" step="0.01" inputmode="decimal" required /></div>
         <div class="form-grid-2">
           <div class="field">
             <label>Ukuran</label>
@@ -331,7 +412,18 @@
           </div>
           <div class="field"><label>Jumlah</label><input type="number" id="matQty" min="0.1" step="0.1" value="1" required /></div>
         </div>
-        <div class="field"><label>Satuan</label><input type="text" id="matUnit" value="kg" required /></div>
+        <div class="field">
+          <label>Satuan</label>
+          <select id="matUnit">
+            <option value="kg">kg</option>
+            <option value="gram">gram</option>
+            <option value="ons">ons</option>
+            <option value="liter">liter</option>
+            <option value="ikat">ikat</option>
+            <option value="pcs">pcs</option>
+            <option value="bungkus">bungkus</option>
+          </select>
+        </div>
         <button type="submit" class="btn btn-primary full">Simpan Bahan</button>
       </form>
     </div>
@@ -382,6 +474,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>
