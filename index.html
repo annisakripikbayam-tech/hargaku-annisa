@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=18" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -41,7 +41,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga, Stok & Keuangan <span class="text-gradient">Dalam Satu Aplikasi</span></h1>
           <p>
-            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), rincian per bahan (bisa impor Excel), pantau stok produk jadi & stok mitra, buku kas, hingga laporan laba rugi dan neraca otomatis.
+            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startAppBtn">Buka Aplikasi Sekarang →</button>
@@ -74,8 +74,8 @@
       <div class="feat-grid">
         <div class="feat-card">
           <div class="feat-icon blue">Rp</div>
-          <h3>Hitung Harga & Bahan</h3>
-          <p>Pilih mode Cepat atau Rinci per Bahan (bisa impor dari Excel). Lengkap dengan satuan gram, ons, kg, jenis kemasan, dan biaya marketplace.</p>
+          <h3>Hitung Harga & Kemasan</h3>
+          <p>Bisa Mode Cepat atau Rinci per Bahan (ketik manual atau impor Excel). Lengkap dengan satuan gram, ons, kg dan jenis kemasan.</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon green">ST</div>
@@ -141,10 +141,10 @@
 
         <div id="modeDetail" class="mode-panel">
           <div class="detail-head">
-            <small>Daftar Bahan & Biaya Produksi</small>
+            <small>Daftar Bahan & Biaya</small>
             <div class="detail-actions">
-              <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" style="display:none;" />
-              <button type="button" class="btn btn-outline btn-xs" id="importExcelBtn">Impor Excel</button>
+              <input type="file" id="ingExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+              <button type="button" class="btn btn-outline btn-xs" id="importIngBtn">Impor Excel</button>
               <button type="button" class="btn btn-primary btn-xs" id="addIngBtn">+ Bahan</button>
             </div>
           </div>
@@ -503,6 +503,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=19"></script>
+  <script src="script.js?v=18"></script>
 </body>
 </html>
