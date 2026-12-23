@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -41,7 +41,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga, Stok & Keuangan <span class="text-gradient">Dalam Satu Aplikasi</span></h1>
           <p>
-            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, kg, ons), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
+            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startAppBtn">Buka Aplikasi Sekarang →</button>
@@ -75,7 +75,7 @@
         <div class="feat-card">
           <div class="feat-icon blue">Rp</div>
           <h3>Hitung Harga & Kemasan</h3>
-          <p>Input hasil matang pakai satuan gram, kg, atau ons. Lengkap dengan pilihan jenis kemasan (Stiker / Full Print) dan harga marketplace.</p>
+          <p>Input hasil matang pakai satuan gram, ons, atau kg. Lengkap dengan jenis kemasan (Stiker / Full Print) dan rincian biaya marketplace.</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon green">ST</div>
@@ -156,6 +156,7 @@
               <option value="100" selected>100 gram</option>
               <option value="500">500 gram (½ kg)</option>
               <option value="1000">1000 gram (1 kg)</option>
+              <option value="ball">1 ball (Manual pcs)</option>
             </select>
           </div>
           <div class="field">
@@ -200,17 +201,21 @@
       </div>
 
       <details class="card accordion">
-        <summary>Biaya Marketplace (Shopee & TikTok) <span>+ Rp <b id="mpSummaryFee">10.000</b></span></summary>
+        <summary>Rincian Biaya Marketplace <span>Shopee +<b id="shSumText">10.000</b></span></summary>
         <div class="accordion-body">
+          <div class="mp-group-title">Shopee</div>
           <div class="form-grid-2">
-            <div class="field">
-              <label for="shopeeExtra">Total Biaya Shopee (Rp)</label>
-              <input type="number" id="shopeeExtra" min="0" step="100" inputmode="numeric" value="10000" />
-            </div>
-            <div class="field">
-              <label for="tiktokExtra">Total Biaya TikTok (Rp)</label>
-              <input type="number" id="tiktokExtra" min="0" step="100" inputmode="numeric" value="10000" />
-            </div>
+            <div class="field"><label>Admin (Rp)</label><input type="number" id="shAdmin" min="0" step="100" value="2000" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="shService" min="0" step="100" value="2500" /></div>
+            <div class="field"><label>Proses Pesanan</label><input type="number" id="shProcess" min="0" step="100" value="1250" /></div>
+            <div class="field"><label>Promo / Voucher</label><input type="number" id="shPromo" min="0" step="100" value="4250" /></div>
+          </div>
+          <div class="mp-group-title" style="margin-top:10px;">TikTok Shop</div>
+          <div class="form-grid-2">
+            <div class="field"><label>Admin (Rp)</label><input type="number" id="ttAdmin" min="0" step="100" value="2000" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="ttService" min="0" step="100" value="2500" /></div>
+            <div class="field"><label>Proses Pesanan</label><input type="number" id="ttProcess" min="0" step="100" value="1250" /></div>
+            <div class="field"><label>Promo / Voucher</label><input type="number" id="ttPromo" min="0" step="100" value="4250" /></div>
           </div>
         </div>
       </details>
@@ -321,7 +326,7 @@
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-success" id="exportExcelBtn">Unduh Excel</button>
+        <button class="btn btn-success" id="exportExcelBtn">Unduh Excel Lengkap</button>
         <button class="btn btn-danger" id="exportPdfBtn">Unduh PDF</button>
       </div>
     </section>
@@ -368,7 +373,7 @@
             <label>Ukuran</label>
             <select id="prodSize">
               <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
-              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option><option value="ball">1 ball</option>
             </select>
           </div>
           <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="prodPcs" min="1" inputmode="numeric" required /></div>
@@ -389,7 +394,7 @@
             <label>Ukuran</label>
             <select id="partSize">
               <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
-              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option><option value="ball">1 ball</option>
             </select>
           </div>
           <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="partPcs" min="1" inputmode="numeric" value="10" required /></div>
@@ -458,7 +463,7 @@
             <label>Ukuran</label>
             <select id="saleSize">
               <option value="50">50g</option><option value="65">65g</option><option value="75">75g</option>
-              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option>
+              <option value="100" selected>100g</option><option value="500">500g</option><option value="1000">1kg</option><option value="ball">1 ball</option>
             </select>
           </div>
           <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="salePcs" min="1" inputmode="numeric" value="1" required /></div>
@@ -474,6 +479,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=16"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
