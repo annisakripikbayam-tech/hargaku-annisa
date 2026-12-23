@@ -1,11 +1,11 @@
-const SIZES = ['50', '65', '75', '100', '500', '1000'];
-const SIZE_LABEL = { '50': '50g', '65': '65g', '75': '75g', '100': '100g', '500': '500g', '1000': '1kg' };
+const SIZES = ['50', '65', '75', '100', '500', '1000', 'ball'];
+const SIZE_LABEL = { '50': '50g', '65': '65g', '75': '75g', '100': '100g', '500': '500g', '1000': '1kg', 'ball': '1 ball' };
 
-let prodLogs = JSON.parse(localStorage.getItem('kba_v16_prod')) || [];
-let partnerLogs = JSON.parse(localStorage.getItem('kba_v16_partner')) || [];
-let matLogs = JSON.parse(localStorage.getItem('kba_v16_mat')) || [];
-let cashLogs = JSON.parse(localStorage.getItem('kba_v16_cash')) || [];
-let salesLogs = JSON.parse(localStorage.getItem('kba_v16_sales')) || [];
+let prodLogs = JSON.parse(localStorage.getItem('kba_v17_prod')) || [];
+let partnerLogs = JSON.parse(localStorage.getItem('kba_v17_partner')) || [];
+let matLogs = JSON.parse(localStorage.getItem('kba_v17_mat')) || [];
+let cashLogs = JSON.parse(localStorage.getItem('kba_v17_cash')) || [];
+let salesLogs = JSON.parse(localStorage.getItem('kba_v17_sales')) || [];
 
 const today = new Date().toISOString().slice(0, 10);
 ['prodDate', 'partDate', 'cashDate', 'saleDate'].forEach((id) => {
@@ -123,10 +123,20 @@ const packCostEl = document.getElementById('packCost');
 const marginRangeEl = document.getElementById('marginRange');
 const resellerMarginEl = document.getElementById('resellerMargin');
 const roundToEl = document.getElementById('roundTo');
-const shopeeExtraEl = document.getElementById('shopeeExtra');
-const tiktokExtraEl = document.getElementById('tiktokExtra');
+
+const shIds = ['shAdmin', 'shService', 'shProcess', 'shPromo'];
+const ttIds = ['ttAdmin', 'ttService', 'ttProcess', 'ttPromo'];
+
+function getShopeeExtra() {
+  return shIds.reduce((sum, id) => sum + (Number(document.getElementById(id).value) || 0), 0);
+}
+
+function getTiktokExtra() {
+  return ttIds.reduce((sum, id) => sum + (Number(document.getElementById(id).value) || 0), 0);
+}
 
 function syncYield() {
+  if (packSizeEl.value === 'ball') return;
   const val = Number(totalWeightEl.value) || 0;
   const mult = Number(totalWeightUnitEl.value) || 1;
   const totalGram = val * mult;
@@ -146,7 +156,7 @@ packTypeEl.addEventListener('change', () => {
   el.addEventListener('change', () => { syncYield(); calc(); });
 });
 
-[quickModalEl, yieldPcsEl, packCostEl, marginRangeEl, resellerMarginEl, roundToEl, shopeeExtraEl, tiktokExtraEl].forEach((el) => {
+[quickModalEl, yieldPcsEl, packCostEl, marginRangeEl, resellerMarginEl, roundToEl, ...shIds.map((id) => document.getElementById(id)), ...ttIds.map((id) => document.getElementById(id))].forEach((el) => {
   el.addEventListener('input', calc);
   el.addEventListener('change', calc);
 });
@@ -160,8 +170,8 @@ function calc() {
   const margin = Number(marginRangeEl.value) || 0;
   const resMargin = Number(resellerMarginEl.value) || 0;
   const step = Math.max(1, Number(roundToEl.value) || 500);
-  const shExtra = Math.max(0, Number(shopeeExtraEl.value) || 0);
-  const ttExtra = Math.max(0, Number(tiktokExtraEl.value) || 0);
+  const shExtra = getShopeeExtra();
+  const ttExtra = getTiktokExtra();
 
   const pDirect = roundUp(hpp * (1 + margin / 100), step);
   const profitPack = pDirect - hpp;
@@ -171,7 +181,7 @@ function calc() {
   const pTiktok = roundUp(pDirect + ttExtra, step);
 
   document.getElementById('marginVal').textContent = `${margin}%`;
-  document.getElementById('mpSummaryFee').textContent = shExtra.toLocaleString('id-ID');
+  document.getElementById('shSumText').textContent = shExtra.toLocaleString('id-ID');
   document.getElementById('calcHpp').textContent = rp(hpp);
   document.getElementById('calcProfitPack').textContent = rp(profitPack);
   document.getElementById('calcTotalProfit').textContent = rp(totalProfit);
@@ -184,15 +194,17 @@ function calc() {
   document.getElementById('saleCost').value = Math.round(hpp);
   document.getElementById('partPrice').value = pDirect;
 
-  localStorage.setItem('kba_v16_calc', JSON.stringify({
-    baseModal, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, shExtra, ttExtra
+  const mpVals = {};
+  [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
+  localStorage.setItem('kba_v17_calc', JSON.stringify({
+    baseModal, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
   }));
 
-  return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok };
+  return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, shExtra, ttExtra };
 }
 
 function loadCalc() {
-  const saved = JSON.parse(localStorage.getItem('kba_v16_calc'));
+  const saved = JSON.parse(localStorage.getItem('kba_v17_calc'));
   if (!saved) return;
   quickModalEl.value = saved.baseModal ?? 350000;
   totalWeightEl.value = saved.w ?? 5;
@@ -204,25 +216,33 @@ function loadCalc() {
   marginRangeEl.value = saved.margin ?? 40;
   resellerMarginEl.value = saved.resMargin ?? 20;
   roundToEl.value = saved.step ?? '500';
-  shopeeExtraEl.value = saved.shExtra ?? 10000;
-  tiktokExtraEl.value = saved.ttExtra ?? 10000;
+  if (saved.mpVals) {
+    Object.keys(saved.mpVals).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = saved.mpVals[id];
+    });
+  }
 }
 
 function saveAll() {
-  localStorage.setItem('kba_v16_prod', JSON.stringify(prodLogs));
-  localStorage.setItem('kba_v16_partner', JSON.stringify(partnerLogs));
-  localStorage.setItem('kba_v16_mat', JSON.stringify(matLogs));
-  localStorage.setItem('kba_v16_cash', JSON.stringify(cashLogs));
-  localStorage.setItem('kba_v16_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v17_prod', JSON.stringify(prodLogs));
+  localStorage.setItem('kba_v17_partner', JSON.stringify(partnerLogs));
+  localStorage.setItem('kba_v17_mat', JSON.stringify(matLogs));
+  localStorage.setItem('kba_v17_cash', JSON.stringify(cashLogs));
+  localStorage.setItem('kba_v17_sales', JSON.stringify(salesLogs));
 }
 
-function renderAll() {
+function getStockMap() {
   const stockMap = {};
   SIZES.forEach((s) => { stockMap[s] = 0; });
   prodLogs.forEach((p) => { stockMap[p.size] = (stockMap[p.size] || 0) + Number(p.pcs); });
   partnerLogs.forEach((p) => { stockMap[p.size] = (stockMap[p.size] || 0) - Number(p.pcs); });
   salesLogs.forEach((s) => { stockMap[s.size] = (stockMap[s.size] || 0) - Number(s.pcs); });
+  return stockMap;
+}
 
+function renderAll() {
+  const stockMap = getStockMap();
   let totalFinished = 0;
   document.getElementById('finishedGrid').innerHTML = SIZES.map((s) => {
     const val = Math.max(0, stockMap[s]);
@@ -400,22 +420,46 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
     `*Daftar Harga Keripik Bayam Anisa*\n` +
     `• Modal / Bungkus: ${rp(c.hpp)}\n` +
     `• Untung / Bungkus: ${rp(c.profitPack)}\n` +
+    `• Total Untung (1x Produksi): ${rp(c.totalProfit)}\n\n` +
     `• WA / Offline: ${rp(c.pDirect)}\n` +
     `• Reseller: ${rp(c.pReseller)}\n` +
-    `• Shopee: ${rp(c.pShopee)}\n` +
-    `• TikTok Shop: ${rp(c.pTiktok)}`;
+    `• Shopee: ${rp(c.pShopee)} (+${rp(c.shExtra)})\n` +
+    `• TikTok Shop: ${rp(c.pTiktok)} (+${rp(c.ttExtra)})`;
   navigator.clipboard.writeText(txt).then(() => toast('Disalin untuk WhatsApp!'));
 });
 
 document.getElementById('exportExcelBtn').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('Library Excel belum termuat.'); return; }
   const wb = XLSX.utils.book_new();
+  const stockMap = getStockMap();
+
+  const summarySheet = XLSX.utils.aoa_to_sheet([
+    ['Laporan Pembukuan — Keripik Bayam Anisa'],
+    ['Tanggal Cetak', today],
+    [],
+    ['Pos', 'Nilai'],
+    ['Total Omzet Penjualan', document.getElementById('repRevenue').textContent],
+    ['Total Pengeluaran', document.getElementById('repExpense').textContent],
+    ['Laba Bersih', document.getElementById('repNetProfit').textContent],
+    ['Saldo Buku Kas', document.getElementById('balCash').textContent],
+    ['Nilai Stok Produk Jadi', document.getElementById('balStockVal').textContent],
+    ['Nilai Stok di Mitra', document.getElementById('balPartnerVal').textContent],
+    ['Total Aset Usaha', document.getElementById('balTotalAssets').textContent]
+  ]);
   const wsCash = XLSX.utils.json_to_sheet(cashLogs.map((c) => ({ Tanggal: c.date, Jenis: c.type === 'in' ? 'Masuk' : 'Keluar', Nominal: c.amount, Keterangan: c.note })));
-  const wsSales = XLSX.utils.json_to_sheet(salesLogs.map((s) => ({ Tanggal: s.date, Pelanggan: s.customer, Ukuran: SIZE_LABEL[s.size], Pcs: s.pcs, Harga: s.price, Total: s.pcs * s.price })));
+  const wsSales = XLSX.utils.json_to_sheet(salesLogs.map((s) => ({ Tanggal: s.date, Pelanggan: s.customer, Ukuran: SIZE_LABEL[s.size], Pcs: s.pcs, Harga: s.price, Modal: s.cost, Total: s.pcs * s.price, Laba: s.pcs * (s.price - s.cost) })));
+  const wsStock = XLSX.utils.json_to_sheet(SIZES.map((s) => ({ Ukuran: SIZE_LABEL[s], Stok_Pcs: Math.max(0, stockMap[s]) })));
+  const wsPartner = XLSX.utils.json_to_sheet(partnerLogs.map((p) => ({ Tanggal: p.date, Mitra: p.partner, Ukuran: SIZE_LABEL[p.size], Pcs: p.pcs, Harga: p.price, Total: p.pcs * p.price })));
+  const wsMat = XLSX.utils.json_to_sheet(matLogs.map((m) => ({ Bahan: m.name, Jenis: m.type === 'in' ? 'Masuk' : 'Keluar', Jumlah: m.qty, Satuan: m.unit })));
+
+  XLSX.utils.book_append_sheet(wb, summarySheet, 'Ringkasan');
   XLSX.utils.book_append_sheet(wb, wsCash, 'Buku Kas');
   XLSX.utils.book_append_sheet(wb, wsSales, 'Penjualan');
-  XLSX.writeFile(wb, `Pembukuan-KBA-${today}.xlsx`);
-  toast('Excel diunduh!');
+  XLSX.utils.book_append_sheet(wb, wsStock, 'Stok Produk');
+  XLSX.utils.book_append_sheet(wb, wsPartner, 'Stok Mitra');
+  XLSX.utils.book_append_sheet(wb, wsMat, 'Bahan Baku');
+  XLSX.writeFile(wb, `Pembukuan-Lengkap-KBA-${today}.xlsx`);
+  toast('Excel lengkap diunduh!');
 });
 
 document.getElementById('exportPdfBtn').addEventListener('click', () => {
@@ -433,6 +477,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', () => {
       ['Laba Bersih', document.getElementById('repNetProfit').textContent],
       ['Saldo Buku Kas', document.getElementById('balCash').textContent],
       ['Nilai Stok Produk Jadi', document.getElementById('balStockVal').textContent],
+      ['Nilai Stok di Mitra', document.getElementById('balPartnerVal').textContent],
       ['Total Aset Usaha', document.getElementById('balTotalAssets').textContent]
     ]
   });
