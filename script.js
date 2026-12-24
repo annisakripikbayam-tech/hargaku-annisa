@@ -1,13 +1,43 @@
 const SIZES = ['50', '65', '75', '100', '500', '1000', 'ball'];
 const SIZE_LABEL = { '50': '50g', '65': '65g', '75': '75g', '100': '100g', '500': '500g', '1000': '1kg', 'ball': '1 ball' };
 
-let prodLogs = JSON.parse(localStorage.getItem('kba_v18_prod')) || [];
-let partnerLogs = JSON.parse(localStorage.getItem('kba_v18_partner')) || [];
-let matLogs = JSON.parse(localStorage.getItem('kba_v18_mat')) || [];
-let cashLogs = JSON.parse(localStorage.getItem('kba_v18_cash')) || [];
-let salesLogs = JSON.parse(localStorage.getItem('kba_v18_sales')) || [];
-let calcMode = localStorage.getItem('kba_v18_mode') || 'quick';
-let ingredients = JSON.parse(localStorage.getItem('kba_v18_ing')) || [
+const baseChannels = [
+  'Offline / Warung',
+  'WhatsApp',
+  'Reseller',
+  'Shopee',
+  'TikTok Shop'
+];
+
+const defaultStores = [
+  'Teh Diah Bojong Cilimus',
+  'Amanda Cijoho',
+  'Bu Sepuh Bojong Cilimus',
+  'Oleh-Oleh Khas Kuningan Cijoho',
+  'Jelita Oleh-Oleh',
+  'Toko Oleh-Oleh dekat Pom Manislor / Sanqua Bandorasa',
+  'Viar Jatirasa 165 Sindangagung',
+  'Toko Oleh-Oleh & Snack KK',
+  'Toko Nada Oleh-Oleh Khas Kuningan',
+  'Pusat Oleh-Oleh & Tahu Susu Bu Sepuh',
+  'Toko Oleh-Oleh Ibu Hj Oyoh',
+  'Toko Oleh-Oleh Haji Syech Hassan',
+  'Toko Oleh-Oleh Quatina',
+  'Toko Oleh-Oleh Anisa',
+  'Toko Oleh-Oleh BUMDES Unggul Rahayu',
+  'Toko Berkah Oleh-Oleh Kuningan',
+  'KERIS Bakery & Snack',
+  'Oleh-Oleh Kharisma Bandorasa',
+  'Neng Ghina Pusat Oleh-Oleh Cigugur Sukamulya'
+];
+
+let prodLogs = JSON.parse(localStorage.getItem('kba_v22_prod')) || [];
+let partnerLogs = JSON.parse(localStorage.getItem('kba_v22_partner')) || [];
+let matLogs = JSON.parse(localStorage.getItem('kba_v22_mat')) || [];
+let cashLogs = JSON.parse(localStorage.getItem('kba_v22_cash')) || [];
+let salesLogs = JSON.parse(localStorage.getItem('kba_v22_sales')) || [];
+let calcMode = localStorage.getItem('kba_v22_mode') || 'quick';
+let ingredients = JSON.parse(localStorage.getItem('kba_v22_ing')) || [
   { name: 'Bayam Segar', cost: 40000 },
   { name: 'Tepung Beras & Tapioka', cost: 75000 },
   { name: 'Minyak Goreng', cost: 90000 },
@@ -16,7 +46,7 @@ let ingredients = JSON.parse(localStorage.getItem('kba_v18_ing')) || [
 ];
 
 const today = new Date().toISOString().slice(0, 10);
-['prodDate', 'partDate', 'cashDate', 'saleDate'].forEach((id) => {
+['prodDate', 'partDate', 'cashDate', 'saleDate', 'matDate'].forEach((id) => {
   const el = document.getElementById(id);
   if (el) el.value = today;
 });
@@ -141,21 +171,21 @@ function renderIngredients() {
 window.updateIng = function(i, field, val) {
   if (field === 'cost') ingredients[i].cost = Math.max(0, Number(val) || 0);
   else ingredients[i].name = val;
-  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
   document.getElementById('ingTotalText').textContent = rp(getIngredientsTotal());
   calc();
 };
 
 window.removeIng = function(i) {
   ingredients.splice(i, 1);
-  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
   renderIngredients();
   calc();
 };
 
 document.getElementById('addIngBtn').addEventListener('click', () => {
   ingredients.push({ name: '', cost: 0 });
-  localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
   renderIngredients();
   calc();
 });
@@ -211,7 +241,7 @@ ingExcelInput.addEventListener('change', (e) => {
         return;
       }
       ingredients = parsed;
-      localStorage.setItem('kba_v18_ing', JSON.stringify(ingredients));
+      localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
       renderIngredients();
       calc();
       toast(`Berhasil impor ${parsed.length} bahan!`);
@@ -224,7 +254,7 @@ ingExcelInput.addEventListener('change', (e) => {
 
 function setCalcMode(mode) {
   calcMode = mode;
-  localStorage.setItem('kba_v18_mode', mode);
+  localStorage.setItem('kba_v22_mode', mode);
   document.querySelectorAll('.mode-tab').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === mode);
   });
@@ -322,7 +352,7 @@ function calc() {
 
   const mpVals = {};
   [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
-  localStorage.setItem('kba_v18_calc', JSON.stringify({
+  localStorage.setItem('kba_v22_calc', JSON.stringify({
     baseModal: quickModalEl.value, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
   }));
 
@@ -330,7 +360,7 @@ function calc() {
 }
 
 function loadCalc() {
-  const saved = JSON.parse(localStorage.getItem('kba_v18_calc'));
+  const saved = JSON.parse(localStorage.getItem('kba_v22_calc'));
   if (!saved) return;
   quickModalEl.value = saved.baseModal ?? 350000;
   totalWeightEl.value = saved.w ?? 5;
@@ -350,12 +380,71 @@ function loadCalc() {
   }
 }
 
+function getAllStoreNames() {
+  const customNames = [...defaultStores];
+  partnerLogs.forEach((p) => {
+    if (p.partner && !baseChannels.includes(p.partner) && !customNames.includes(p.partner)) {
+      customNames.push(p.partner);
+    }
+  });
+  salesLogs.forEach((s) => {
+    if (s.customer && !baseChannels.includes(s.customer) && !customNames.includes(s.customer)) {
+      customNames.push(s.customer);
+    }
+  });
+  return customNames;
+}
+
+function updateSaleCustomerDropdown() {
+  const sel = document.getElementById('saleCustomerSelect');
+  if (!sel) return;
+  const currentVal = sel.value;
+  const stores = getAllStoreNames();
+
+  sel.innerHTML =
+    `<optgroup label="Channel Umum">` +
+    baseChannels.map((c) => `<option value="${c}">${c}</option>`).join('') +
+    `</optgroup>` +
+    `<optgroup label="Toko Oleh-Oleh / Mitra">` +
+    stores.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('') +
+    `</optgroup>` +
+    `<option value="__other__">+ Lainnya (tulis sendiri)</option>`;
+
+  if ([...sel.options].some((o) => o.value === currentVal)) {
+    sel.value = currentVal;
+  }
+
+  const dl = document.getElementById('storeDataList');
+  if (dl) {
+    dl.innerHTML = stores.map((n) => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
+  }
+}
+
+document.getElementById('saleCustomerSelect').addEventListener('change', (e) => {
+  const val = e.target.value;
+  const otherWrap = document.getElementById('saleCustomerOtherWrap');
+  const otherInput = document.getElementById('saleCustomerOther');
+  otherWrap.style.display = val === '__other__' ? 'block' : 'none';
+  if (val === '__other__') otherInput.focus();
+
+  const c = calc();
+  const priceEl = document.getElementById('salePrice');
+  if (val === 'Shopee') priceEl.value = c.pShopee;
+  else if (val === 'TikTok Shop') priceEl.value = c.pTiktok;
+  else if (val === 'Reseller') priceEl.value = c.pReseller;
+  else priceEl.value = c.pDirect;
+});
+
+document.getElementById('matType').addEventListener('change', (e) => {
+  document.getElementById('matPriceField').style.display = e.target.value === 'in' ? 'block' : 'none';
+});
+
 function saveAll() {
-  localStorage.setItem('kba_v18_prod', JSON.stringify(prodLogs));
-  localStorage.setItem('kba_v18_partner', JSON.stringify(partnerLogs));
-  localStorage.setItem('kba_v18_mat', JSON.stringify(matLogs));
-  localStorage.setItem('kba_v18_cash', JSON.stringify(cashLogs));
-  localStorage.setItem('kba_v18_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v22_prod', JSON.stringify(prodLogs));
+  localStorage.setItem('kba_v22_partner', JSON.stringify(partnerLogs));
+  localStorage.setItem('kba_v22_mat', JSON.stringify(matLogs));
+  localStorage.setItem('kba_v22_cash', JSON.stringify(cashLogs));
+  localStorage.setItem('kba_v22_sales', JSON.stringify(salesLogs));
 }
 
 function getStockMap() {
@@ -399,11 +488,30 @@ function renderAll() {
 
   document.getElementById('materialList').innerHTML = matLogs.length === 0
     ? '<div class="empty-msg">Belum ada catatan stok bahan.</div>'
-    : matLogs.map((m, i) => `
+    : matLogs.map((m, i) => {
+        const unitPrice = (m.price > 0 && m.qty > 0) ? Math.round(m.price / m.qty) : 0;
+        let trendHtml = '';
+        if (unitPrice > 0) {
+          const prev = matLogs.slice(i + 1).find((x) => x.name.trim().toLowerCase() === m.name.trim().toLowerCase() && x.unit === m.unit && x.price > 0 && x.qty > 0);
+          if (prev) {
+            const prevUnit = Math.round(prev.price / prev.qty);
+            if (unitPrice > prevUnit) trendHtml = ` • <span class="text-danger">▲ Naik</span>`;
+            else if (unitPrice < prevUnit) trendHtml = ` • <span class="text-success">▼ Turun</span>`;
+            else trendHtml = ` • <span>= Tetap</span>`;
+          }
+        }
+        return `
       <div class="row-card">
-        <div><strong>${m.name}</strong><small>${m.qty} ${m.unit}</small></div>
-        <div class="row-right"><span class="${m.type === 'in' ? 'badge-in' : 'badge-out'}">${m.type === 'in' ? 'Masuk' : 'Keluar'}</span><button class="btn btn-danger btn-xs" onclick="delItem('mat', ${i})">Hapus</button></div>
-      </div>`).join('');
+        <div>
+          <strong>${m.name}</strong>
+          <small>${m.date || today} • ${m.qty} ${m.unit}${m.price > 0 ? ' • ' + rp(m.price) + ' (' + rp(unitPrice) + '/' + m.unit + ')' : ''}${trendHtml}</small>
+        </div>
+        <div class="row-right">
+          <span class="${m.type === 'in' ? 'badge-in' : 'badge-out'}">${m.type === 'in' ? 'Masuk' : 'Keluar'}</span>
+          <button class="btn btn-danger btn-xs" onclick="delItem('mat', ${i})">Hapus</button>
+        </div>
+      </div>`;
+      }).join('');
 
   let cashIn = 0;
   let cashOut = 0;
@@ -451,6 +559,8 @@ function renderAll() {
   document.getElementById('balStockVal').textContent = rp(stockVal);
   document.getElementById('balPartnerVal').textContent = rp(partnerValue);
   document.getElementById('balTotalAssets').textContent = rp(balance + stockVal + partnerValue);
+
+  updateSaleCustomerDropdown();
 }
 
 window.delItem = function(type, i) {
@@ -497,16 +607,24 @@ document.getElementById('formPartner').addEventListener('submit', (e) => {
 
 document.getElementById('formMaterial').addEventListener('submit', (e) => {
   e.preventDefault();
-  matLogs.unshift({
-    name: document.getElementById('matName').value.trim(),
-    type: document.getElementById('matType').value,
-    qty: Number(document.getElementById('matQty').value) || 0,
-    unit: document.getElementById('matUnit').value
-  });
+  const date = document.getElementById('matDate').value || today;
+  const name = document.getElementById('matName').value.trim();
+  const type = document.getElementById('matType').value;
+  const qty = Number(document.getElementById('matQty').value) || 0;
+  const unit = document.getElementById('matUnit').value;
+  const price = type === 'in' ? (Number(document.getElementById('matPrice').value) || 0) : 0;
+
+  matLogs.unshift({ date, name, type, qty, unit, price });
+  if (type === 'in' && price > 0) {
+    cashLogs.unshift({ date, type: 'out', amount: price, note: `Beli bahan: ${name} (${qty} ${unit})` });
+  }
   saveAll();
   renderAll();
   closeModals();
-  toast('Stok bahan dicatat!');
+  e.target.reset();
+  document.getElementById('matDate').value = today;
+  document.getElementById('matPriceField').style.display = 'block';
+  toast(price > 0 ? 'Bahan & update harga dicatat!' : 'Stok bahan dicatat!');
 });
 
 document.getElementById('formCash').addEventListener('submit', (e) => {
@@ -526,7 +644,16 @@ document.getElementById('formCash').addEventListener('submit', (e) => {
 document.getElementById('formSale').addEventListener('submit', (e) => {
   e.preventDefault();
   const date = document.getElementById('saleDate').value;
-  const customer = document.getElementById('saleCustomer').value.trim();
+  const selVal = document.getElementById('saleCustomerSelect').value;
+  const customer = selVal === '__other__'
+    ? document.getElementById('saleCustomerOther').value.trim()
+    : selVal;
+
+  if (!customer) {
+    toast('Isi nama toko/pelanggan dulu.');
+    return;
+  }
+
   const size = document.getElementById('saleSize').value;
   const pcs = Number(document.getElementById('salePcs').value) || 0;
   const price = Number(document.getElementById('salePrice').value) || 0;
@@ -537,21 +664,21 @@ document.getElementById('formSale').addEventListener('submit', (e) => {
   saveAll();
   renderAll();
   closeModals();
+  document.getElementById('saleCustomerOther').value = '';
+  document.getElementById('saleCustomerOtherWrap').style.display = 'none';
   toast('Penjualan & kas masuk dicatat!');
 });
 
 document.getElementById('copyWaBtn').addEventListener('click', () => {
   const c = calc();
+  const sizeText = SIZE_LABEL[packSizeEl.value] || packSizeEl.value;
   const txt =
-    `*Daftar Harga Keripik Bayam Anisa*\n` +
-    `• Modal / Bungkus: ${rp(c.hpp)}\n` +
-    `• Untung / Bungkus: ${rp(c.profitPack)}\n` +
-    `• Total Untung (1x Produksi): ${rp(c.totalProfit)}\n\n` +
+    `*Daftar Harga Keripik Bayam Anisa (${sizeText})*\n` +
     `• WA / Offline: ${rp(c.pDirect)}\n` +
     `• Reseller: ${rp(c.pReseller)}\n` +
-    `• Shopee: ${rp(c.pShopee)} (+${rp(c.shExtra)})\n` +
-    `• TikTok Shop: ${rp(c.pTiktok)} (+${rp(c.ttExtra)})`;
-  navigator.clipboard.writeText(txt).then(() => toast('Disalin untuk WhatsApp!'));
+    `• Shopee: ${rp(c.pShopee)}\n` +
+    `• TikTok Shop: ${rp(c.pTiktok)}`;
+  navigator.clipboard.writeText(txt).then(() => toast('Daftar harga disalin untuk WhatsApp!'));
 });
 
 document.getElementById('exportExcelBtn').addEventListener('click', () => {
@@ -576,7 +703,15 @@ document.getElementById('exportExcelBtn').addEventListener('click', () => {
   const wsSales = XLSX.utils.json_to_sheet(salesLogs.map((s) => ({ Tanggal: s.date, Pelanggan: s.customer, Ukuran: SIZE_LABEL[s.size], Pcs: s.pcs, Harga: s.price, Modal: s.cost, Total: s.pcs * s.price, Laba: s.pcs * (s.price - s.cost) })));
   const wsStock = XLSX.utils.json_to_sheet(SIZES.map((s) => ({ Ukuran: SIZE_LABEL[s], Stok_Pcs: Math.max(0, stockMap[s]) })));
   const wsPartner = XLSX.utils.json_to_sheet(partnerLogs.map((p) => ({ Tanggal: p.date, Mitra: p.partner, Ukuran: SIZE_LABEL[p.size], Pcs: p.pcs, Harga: p.price, Total: p.pcs * p.price })));
-  const wsMat = XLSX.utils.json_to_sheet(matLogs.map((m) => ({ Bahan: m.name, Jenis: m.type === 'in' ? 'Masuk' : 'Keluar', Jumlah: m.qty, Satuan: m.unit })));
+  const wsMat = XLSX.utils.json_to_sheet(matLogs.map((m) => ({
+    Tanggal: m.date || today,
+    Bahan: m.name,
+    Jenis: m.type === 'in' ? 'Masuk' : 'Keluar',
+    Jumlah: m.qty,
+    Satuan: m.unit,
+    Total_Harga: m.price || 0,
+    Harga_Per_Satuan: (m.price > 0 && m.qty > 0) ? Math.round(m.price / m.qty) : 0
+  })));
 
   XLSX.utils.book_append_sheet(wb, summarySheet, 'Ringkasan');
   XLSX.utils.book_append_sheet(wb, wsCash, 'Buku Kas');
