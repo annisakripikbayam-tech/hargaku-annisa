@@ -31,13 +31,13 @@ const defaultStores = [
   'Neng Ghina Pusat Oleh-Oleh Cigugur Sukamulya'
 ];
 
-let prodLogs = JSON.parse(localStorage.getItem('kba_v22_prod')) || [];
-let partnerLogs = JSON.parse(localStorage.getItem('kba_v22_partner')) || [];
-let matLogs = JSON.parse(localStorage.getItem('kba_v22_mat')) || [];
-let cashLogs = JSON.parse(localStorage.getItem('kba_v22_cash')) || [];
-let salesLogs = JSON.parse(localStorage.getItem('kba_v22_sales')) || [];
-let calcMode = localStorage.getItem('kba_v22_mode') || 'quick';
-let ingredients = JSON.parse(localStorage.getItem('kba_v22_ing')) || [
+let prodLogs = JSON.parse(localStorage.getItem('kba_v23_prod')) || [];
+let partnerLogs = JSON.parse(localStorage.getItem('kba_v23_partner')) || [];
+let matLogs = JSON.parse(localStorage.getItem('kba_v23_mat')) || [];
+let cashLogs = JSON.parse(localStorage.getItem('kba_v23_cash')) || [];
+let salesLogs = JSON.parse(localStorage.getItem('kba_v23_sales')) || [];
+let calcMode = localStorage.getItem('kba_v23_mode') || 'quick';
+let ingredients = JSON.parse(localStorage.getItem('kba_v23_ing')) || [
   { name: 'Bayam Segar', cost: 40000 },
   { name: 'Tepung Beras & Tapioka', cost: 75000 },
   { name: 'Minyak Goreng', cost: 90000 },
@@ -171,21 +171,21 @@ function renderIngredients() {
 window.updateIng = function(i, field, val) {
   if (field === 'cost') ingredients[i].cost = Math.max(0, Number(val) || 0);
   else ingredients[i].name = val;
-  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v23_ing', JSON.stringify(ingredients));
   document.getElementById('ingTotalText').textContent = rp(getIngredientsTotal());
   calc();
 };
 
 window.removeIng = function(i) {
   ingredients.splice(i, 1);
-  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v23_ing', JSON.stringify(ingredients));
   renderIngredients();
   calc();
 };
 
 document.getElementById('addIngBtn').addEventListener('click', () => {
   ingredients.push({ name: '', cost: 0 });
-  localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
+  localStorage.setItem('kba_v23_ing', JSON.stringify(ingredients));
   renderIngredients();
   calc();
 });
@@ -241,7 +241,7 @@ ingExcelInput.addEventListener('change', (e) => {
         return;
       }
       ingredients = parsed;
-      localStorage.setItem('kba_v22_ing', JSON.stringify(ingredients));
+      localStorage.setItem('kba_v23_ing', JSON.stringify(ingredients));
       renderIngredients();
       calc();
       toast(`Berhasil impor ${parsed.length} bahan!`);
@@ -254,7 +254,7 @@ ingExcelInput.addEventListener('change', (e) => {
 
 function setCalcMode(mode) {
   calcMode = mode;
-  localStorage.setItem('kba_v22_mode', mode);
+  localStorage.setItem('kba_v23_mode', mode);
   document.querySelectorAll('.mode-tab').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === mode);
   });
@@ -281,12 +281,24 @@ const roundToEl = document.getElementById('roundTo');
 const shIds = ['shAdmin', 'shService', 'shProcess', 'shPromo'];
 const ttIds = ['ttAdmin', 'ttService', 'ttProcess', 'ttPromo'];
 
-function getShopeeExtra() {
-  return shIds.reduce((sum, id) => sum + (Number(document.getElementById(id).value) || 0), 0);
+function getShopeeFeePct() {
+  return (Number(document.getElementById('shAdmin').value) || 0)
+       + (Number(document.getElementById('shService').value) || 0)
+       + (Number(document.getElementById('shPromo').value) || 0);
 }
 
-function getTiktokExtra() {
-  return ttIds.reduce((sum, id) => sum + (Number(document.getElementById(id).value) || 0), 0);
+function getShopeeProcess() {
+  return Number(document.getElementById('shProcess').value) || 0;
+}
+
+function getTiktokFeePct() {
+  return (Number(document.getElementById('ttAdmin').value) || 0)
+       + (Number(document.getElementById('ttService').value) || 0)
+       + (Number(document.getElementById('ttPromo').value) || 0);
+}
+
+function getTiktokProcess() {
+  return Number(document.getElementById('ttProcess').value) || 0;
 }
 
 function syncYield() {
@@ -326,18 +338,24 @@ function calc() {
   const margin = Number(marginRangeEl.value) || 0;
   const resMargin = Number(resellerMarginEl.value) || 0;
   const step = Math.max(1, Number(roundToEl.value) || 500);
-  const shExtra = getShopeeExtra();
-  const ttExtra = getTiktokExtra();
+  const shPct = getShopeeFeePct();
+  const shProc = getShopeeProcess();
+  const ttPct = getTiktokFeePct();
+  const ttProc = getTiktokProcess();
 
   const pDirect = roundUp(hpp * (1 + margin / 100), step);
   const profitPack = pDirect - hpp;
   const totalProfit = profitPack * pcs;
   const pReseller = roundUp(hpp * (1 + resMargin / 100), step);
-  const pShopee = roundUp(pDirect + shExtra, step);
-  const pTiktok = roundUp(pDirect + ttExtra, step);
+  const pShopee = shPct >= 100
+    ? pDirect
+    : roundUp((pDirect + shProc) / (1 - shPct / 100), step);
+  const pTiktok = ttPct >= 100
+    ? pDirect
+    : roundUp((pDirect + ttProc) / (1 - ttPct / 100), step);
 
   document.getElementById('marginVal').textContent = `${margin}%`;
-  document.getElementById('shSumText').textContent = shExtra.toLocaleString('id-ID');
+  document.getElementById('shSumText').textContent = shPct.toFixed(1).replace(/\.0$/, '');
   document.getElementById('calcHpp').textContent = rp(hpp);
   document.getElementById('calcProfitPack').textContent = rp(profitPack);
   document.getElementById('calcTotalProfit').textContent = rp(totalProfit);
@@ -352,15 +370,15 @@ function calc() {
 
   const mpVals = {};
   [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
-  localStorage.setItem('kba_v22_calc', JSON.stringify({
+  localStorage.setItem('kba_v23_calc', JSON.stringify({
     baseModal: quickModalEl.value, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
   }));
 
-  return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, shExtra, ttExtra };
+  return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, shPct, ttPct };
 }
 
 function loadCalc() {
-  const saved = JSON.parse(localStorage.getItem('kba_v22_calc'));
+  const saved = JSON.parse(localStorage.getItem('kba_v23_calc'));
   if (!saved) return;
   quickModalEl.value = saved.baseModal ?? 350000;
   totalWeightEl.value = saved.w ?? 5;
@@ -440,11 +458,11 @@ document.getElementById('matType').addEventListener('change', (e) => {
 });
 
 function saveAll() {
-  localStorage.setItem('kba_v22_prod', JSON.stringify(prodLogs));
-  localStorage.setItem('kba_v22_partner', JSON.stringify(partnerLogs));
-  localStorage.setItem('kba_v22_mat', JSON.stringify(matLogs));
-  localStorage.setItem('kba_v22_cash', JSON.stringify(cashLogs));
-  localStorage.setItem('kba_v22_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v23_prod', JSON.stringify(prodLogs));
+  localStorage.setItem('kba_v23_partner', JSON.stringify(partnerLogs));
+  localStorage.setItem('kba_v23_mat', JSON.stringify(matLogs));
+  localStorage.setItem('kba_v23_cash', JSON.stringify(cashLogs));
+  localStorage.setItem('kba_v23_sales', JSON.stringify(salesLogs));
 }
 
 function getStockMap() {
