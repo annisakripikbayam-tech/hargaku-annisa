@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=22" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -41,7 +41,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga, Stok & Keuangan <span class="text-gradient">Dalam Satu Aplikasi</span></h1>
           <p>
-            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), pantau stok produk jadi & stok mitra, catat buku kas, hingga laporan laba rugi dan neraca otomatis.
+            Dirancang khusus untuk <strong>Keripik Bayam Anisa</strong>: hitung HPP & harga jual (gram, ons, kg), pantau stok produk jadi, update harga bahan baku, stok mitra, buku kas, hingga laporan laba rugi dan neraca otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startAppBtn">Buka Aplikasi Sekarang →</button>
@@ -80,7 +80,7 @@
         <div class="feat-card">
           <div class="feat-icon green">ST</div>
           <h3>Stok, Mitra & Bahan</h3>
-          <p>Catat hasil produksi kotor/bersih, stok bahan keluar-masuk, serta pengiriman stok mitra yang otomatis memotong stok produk jadi.</p>
+          <p>Catat hasil produksi kotor/bersih, stok bahan keluar-masuk beserta pantauan naik/turun harga, serta pengiriman ke 19 toko mitra.</p>
         </div>
         <div class="feat-card">
           <div class="feat-icon indigo">LK</div>
@@ -224,21 +224,21 @@
       </div>
 
       <details class="card accordion">
-        <summary>Rincian Biaya Marketplace <span>Shopee +<b id="shSumText">10.000</b></span></summary>
+        <summary>Biaya Marketplace / Pcs <span>Shopee +<b id="shSumText">0</b></span></summary>
         <div class="accordion-body">
-          <div class="mp-group-title">Shopee</div>
+          <div class="mp-group-title">Shopee (per bungkus)</div>
           <div class="form-grid-2">
-            <div class="field"><label>Admin (Rp)</label><input type="number" id="shAdmin" min="0" step="100" value="2000" /></div>
-            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="shService" min="0" step="100" value="2500" /></div>
-            <div class="field"><label>Proses Pesanan</label><input type="number" id="shProcess" min="0" step="100" value="1250" /></div>
-            <div class="field"><label>Promo / Voucher</label><input type="number" id="shPromo" min="0" step="100" value="4250" /></div>
+            <div class="field"><label>Admin (Rp)</label><input type="number" id="shAdmin" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="shService" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Proses Pesanan</label><input type="number" id="shProcess" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Promo / Voucher</label><input type="number" id="shPromo" min="0" step="100" value="0" /></div>
           </div>
-          <div class="mp-group-title" style="margin-top:10px;">TikTok Shop</div>
+          <div class="mp-group-title" style="margin-top:10px;">TikTok Shop (per bungkus)</div>
           <div class="form-grid-2">
-            <div class="field"><label>Admin (Rp)</label><input type="number" id="ttAdmin" min="0" step="100" value="2000" /></div>
-            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="ttService" min="0" step="100" value="2500" /></div>
-            <div class="field"><label>Proses Pesanan</label><input type="number" id="ttProcess" min="0" step="100" value="1250" /></div>
-            <div class="field"><label>Promo / Voucher</label><input type="number" id="ttPromo" min="0" step="100" value="4250" /></div>
+            <div class="field"><label>Admin (Rp)</label><input type="number" id="ttAdmin" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="ttService" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Proses Pesanan</label><input type="number" id="ttProcess" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Promo / Voucher</label><input type="number" id="ttPromo" min="0" step="100" value="0" /></div>
           </div>
         </div>
       </details>
@@ -412,7 +412,11 @@
       <div class="modal-head"><h3>Kirim ke Mitra / Toko</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
       <form id="formPartner">
         <div class="field"><label>Tanggal</label><input type="date" id="partDate" required /></div>
-        <div class="field"><label>Nama Mitra / Toko</label><input type="text" id="partName" placeholder="Contoh: Toko Oleh-Oleh Kuningan" required /></div>
+        <div class="field">
+          <label>Nama Mitra / Toko</label>
+          <input type="text" id="partName" list="storeDataList" placeholder="Pilih atau ketik nama toko" required />
+          <datalist id="storeDataList"></datalist>
+        </div>
         <div class="form-grid-2">
           <div class="field">
             <label>Ukuran</label>
@@ -433,6 +437,7 @@
     <div class="modal-box">
       <div class="modal-head"><h3>Catat Stok Bahan</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
       <form id="formMaterial">
+        <div class="field"><label>Tanggal</label><input type="date" id="matDate" required /></div>
         <div class="field"><label>Nama Bahan</label><input type="text" id="matName" placeholder="Contoh: Tepung Beras" required /></div>
         <div class="form-grid-2">
           <div class="field">
@@ -441,17 +446,23 @@
           </div>
           <div class="field"><label>Jumlah</label><input type="number" id="matQty" min="0.1" step="0.1" value="1" required /></div>
         </div>
-        <div class="field">
-          <label>Satuan</label>
-          <select id="matUnit">
-            <option value="kg">kg</option>
-            <option value="gram">gram</option>
-            <option value="ons">ons</option>
-            <option value="liter">liter</option>
-            <option value="ikat">ikat</option>
-            <option value="pcs">pcs</option>
-            <option value="bungkus">bungkus</option>
-          </select>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Satuan</label>
+            <select id="matUnit">
+              <option value="kg">kg</option>
+              <option value="gram">gram</option>
+              <option value="ons">ons</option>
+              <option value="liter">liter</option>
+              <option value="ikat">ikat</option>
+              <option value="pcs">pcs</option>
+              <option value="bungkus">bungkus</option>
+            </select>
+          </div>
+          <div class="field" id="matPriceField">
+            <label>Total Harga (Rp)</label>
+            <input type="number" id="matPrice" min="0" inputmode="numeric" placeholder="Opsional" />
+          </div>
         </div>
         <button type="submit" class="btn btn-primary full">Simpan Bahan</button>
       </form>
@@ -481,7 +492,14 @@
       <div class="modal-head"><h3>Catat Penjualan</h3><button class="close-btn" onclick="closeModals()">✕</button></div>
       <form id="formSale">
         <div class="field"><label>Tanggal</label><input type="date" id="saleDate" required /></div>
-        <div class="field"><label>Pelanggan / Channel</label><input type="text" id="saleCustomer" placeholder="Contoh: Offline / WA / Shopee" required /></div>
+        <div class="field">
+          <label>Toko / Pelanggan / Channel</label>
+          <select id="saleCustomerSelect" required></select>
+        </div>
+        <div class="field" id="saleCustomerOtherWrap" style="display:none;">
+          <label>Nama Toko / Pelanggan Baru</label>
+          <input type="text" id="saleCustomerOther" placeholder="Tulis nama toko baru" />
+        </div>
         <div class="form-grid-2">
           <div class="field">
             <label>Ukuran</label>
@@ -503,6 +521,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=18"></script>
+  <script src="script.js?v=22"></script>
 </body>
 </html>
