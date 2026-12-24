@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -224,21 +224,21 @@
       </div>
 
       <details class="card accordion">
-        <summary>Biaya Marketplace / Pcs <span>Shopee +<b id="shSumText">0</b></span></summary>
+        <summary>Biaya Marketplace (Shopee & TikTok) <span>Shopee +<b id="shSumText">0</b>%</span></summary>
         <div class="accordion-body">
-          <div class="mp-group-title">Shopee (per bungkus)</div>
+          <div class="mp-group-title">Shopee</div>
           <div class="form-grid-2">
-            <div class="field"><label>Admin (Rp)</label><input type="number" id="shAdmin" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="shService" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Proses Pesanan</label><input type="number" id="shProcess" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Promo / Voucher</label><input type="number" id="shPromo" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Admin (%)</label><input type="number" id="shAdmin" min="0" step="0.1" value="0" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA (%)</label><input type="number" id="shService" min="0" step="0.1" value="0" /></div>
+            <div class="field"><label>Proses Pesanan (Rp/order)</label><input type="number" id="shProcess" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Promo / Voucher (%)</label><input type="number" id="shPromo" min="0" step="0.1" value="0" /></div>
           </div>
-          <div class="mp-group-title" style="margin-top:10px;">TikTok Shop (per bungkus)</div>
+          <div class="mp-group-title" style="margin-top:10px;">TikTok Shop</div>
           <div class="form-grid-2">
-            <div class="field"><label>Admin (Rp)</label><input type="number" id="ttAdmin" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Layanan / Ongkir XTRA</label><input type="number" id="ttService" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Proses Pesanan</label><input type="number" id="ttProcess" min="0" step="100" value="0" /></div>
-            <div class="field"><label>Promo / Voucher</label><input type="number" id="ttPromo" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Admin (%)</label><input type="number" id="ttAdmin" min="0" step="0.1" value="0" /></div>
+            <div class="field"><label>Layanan / Ongkir XTRA (%)</label><input type="number" id="ttService" min="0" step="0.1" value="0" /></div>
+            <div class="field"><label>Proses Pesanan (Rp/order)</label><input type="number" id="ttProcess" min="0" step="100" value="0" /></div>
+            <div class="field"><label>Promo / Voucher (%)</label><input type="number" id="ttPromo" min="0" step="0.1" value="0" /></div>
           </div>
         </div>
       </details>
@@ -521,6 +521,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=22"></script>
+  <script src="script.js?v=23"></script>
 </body>
 </html>
