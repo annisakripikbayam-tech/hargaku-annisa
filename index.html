@@ -4,17 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keripik Bayam Anisa — Pembukuan UMKM</title>
+  <link rel="icon" type="image/png" href="./Logo%20Annisa%20Kripik%20Bayam.png" />
   <link rel="stylesheet" href="style.css?v=25" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    img.brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      flex-shrink: 0;
+      padding: 0;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+  </style>
 </head>
 <body>
 
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand" id="goHomeBtn">
-        <span class="brand-logo">KB</span>
+        <img
+            src="./Logo%20Annisa%20Kripik%20Bayam.png"
+            alt="Logo Annisa Keripik Bayam"
+            class="brand-logo"
+        />
         <div class="brand-text">
           <strong>Keripik Bayam Anisa</strong>
           <small>Pembukuan & Kalkulator UMKM</small>
@@ -422,18 +440,6 @@
           <div class="field"><label>Jumlah (Pcs)</label><input type="number" id="prodPcs" min="1" inputmode="numeric" required /></div>
         </div>
 
-        <div id="prodPricePreview" class="prod-preview-box">
-          <small class="prod-preview-title">Estimasi Harga Jual (Otomatis dari Tab Hitung)</small>
-          <div class="prod-preview-grid">
-            <div><span>HPP / Pcs</span><strong id="ppHpp">Rp 0</strong></div>
-            <div><span>WA / Offline</span><strong id="ppDirect">Rp 0</strong></div>
-            <div><span>Reseller</span><strong id="ppReseller">Rp 0</strong></div>
-            <div><span>Shopee</span><strong id="ppShopee">Rp 0</strong></div>
-            <div><span>TikTok Shop</span><strong id="ppTiktok">Rp 0</strong></div>
-            <div><span>Total Omzet WA</span><strong id="ppOmzet">Rp 0</strong></div>
-          </div>
-        </div>
-
         <button type="submit" class="btn btn-primary full">Simpan Produksi</button>
       </form>
     </div>
@@ -560,6 +566,6 @@
 
   <div id="toast" class="toast">Tersimpan!</div>
 
-  <script src="script.js?v=26"></script>
+  <script src="script.js?v=27"></script>
 </body>
 </html>
