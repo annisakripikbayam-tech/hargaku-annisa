@@ -36,6 +36,7 @@ let partnerLogs = JSON.parse(localStorage.getItem('kba_v23_partner')) || [];
 let matLogs = JSON.parse(localStorage.getItem('kba_v23_mat')) || [];
 let cashLogs = JSON.parse(localStorage.getItem('kba_v23_cash')) || [];
 let salesLogs = JSON.parse(localStorage.getItem('kba_v23_sales')) || [];
+let calcHistory = JSON.parse(localStorage.getItem('kba_v23_calchist')) || [];
 let calcMode = localStorage.getItem('kba_v23_mode') || 'quick';
 let ingredients = JSON.parse(localStorage.getItem('kba_v23_ing')) || [
   { name: 'Bayam Segar', cost: 40000 },
@@ -139,6 +140,7 @@ document.querySelectorAll('.sub-tab').forEach((btn) => {
 
 window.openModal = function(id) {
   document.getElementById(id).classList.add('open');
+  if (id === 'modalProd') updateProdPricePreview();
 };
 
 window.closeModals = function() {
@@ -368,13 +370,27 @@ function calc() {
   document.getElementById('saleCost').value = Math.round(hpp);
   document.getElementById('partPrice').value = pDirect;
 
+  const breakdownEl = document.getElementById('calcBreakdown');
+  if (breakdownEl) {
+    breakdownEl.innerHTML = `
+      <div class="breakdown-row"><span>1. Modal Bahan</span><strong>${rp(baseModal)}</strong></div>
+      <div class="breakdown-row"><span>2. Biaya Kemasan (${rp(pCost)} × ${pcs} pcs)</span><strong>${rp(pCost * pcs)}</strong></div>
+      <div class="breakdown-row"><span>3. Total Modal Produksi</span><strong>${rp(totalModal)}</strong></div>
+      <div class="breakdown-row"><span>4. HPP / Pcs (${rp(totalModal)} ÷ ${pcs})</span><strong>${rp(hpp)}</strong></div>
+      <div class="breakdown-row"><span>5. WA / Offline (HPP + ${margin}%, bulat ${rp(step)})</span><strong>${rp(pDirect)}</strong></div>
+      <div class="breakdown-row"><span>6. Reseller (HPP + ${resMargin}%, bulat ${rp(step)})</span><strong>${rp(pReseller)}</strong></div>
+      <div class="breakdown-row"><span>7. Shopee (biaya ${shPct}% + proses ${rp(shProc)})</span><strong>${rp(pShopee)}</strong></div>
+      <div class="breakdown-row"><span>8. TikTok Shop (biaya ${ttPct}% + proses ${rp(ttProc)})</span><strong>${rp(pTiktok)}</strong></div>
+    `;
+  }
+
   const mpVals = {};
   [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
   localStorage.setItem('kba_v23_calc', JSON.stringify({
     baseModal: quickModalEl.value, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
   }));
 
-  return { totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, shPct, ttPct };
+  return { baseModal, pCost, totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, margin, resMargin, step, shPct, shProc, ttPct, ttProc };
 }
 
 function loadCalc() {
@@ -463,7 +479,41 @@ function saveAll() {
   localStorage.setItem('kba_v23_mat', JSON.stringify(matLogs));
   localStorage.setItem('kba_v23_cash', JSON.stringify(cashLogs));
   localStorage.setItem('kba_v23_sales', JSON.stringify(salesLogs));
+  localStorage.setItem('kba_v23_calchist', JSON.stringify(calcHistory));
 }
+
+function updateProdPricePreview() {
+  const c = calc();
+  const pcs = Math.max(0, Number(document.getElementById('prodPcs').value) || 0);
+  document.getElementById('ppHpp').textContent = rp(c.hpp);
+  document.getElementById('ppDirect').textContent = rp(c.pDirect);
+  document.getElementById('ppReseller').textContent = rp(c.pReseller);
+  document.getElementById('ppShopee').textContent = rp(c.pShopee);
+  document.getElementById('ppTiktok').textContent = rp(c.pTiktok);
+  document.getElementById('ppOmzet').textContent = rp(c.pDirect * pcs);
+}
+
+document.getElementById('prodPcs').addEventListener('input', updateProdPricePreview);
+
+document.getElementById('saveCalcBtn').addEventListener('click', () => {
+  const c = calc();
+  const sizeLabel = SIZE_LABEL[packSizeEl.value] || packSizeEl.value;
+  calcHistory.unshift({
+    date: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+    mode: calcMode === 'detail' ? 'Rinci Bahan' : 'Hitung Cepat',
+    size: sizeLabel,
+    pcs: c.pcs,
+    totalModal: c.totalModal,
+    hpp: Math.round(c.hpp),
+    pDirect: c.pDirect,
+    pReseller: c.pReseller,
+    pShopee: c.pShopee,
+    pTiktok: c.pTiktok
+  });
+  saveAll();
+  renderAll();
+  toast('Riwayat perhitungan disimpan!');
+});
 
 function getStockMap() {
   const stockMap = {};
@@ -488,9 +538,28 @@ function renderAll() {
     ? '<div class="empty-msg">Belum ada catatan produksi.</div>'
     : prodLogs.map((p, i) => `
       <div class="row-card">
-        <div><strong>+${p.pcs} pcs (${SIZE_LABEL[p.size]})</strong><small>${p.date} • Kotor ${p.gross}${p.unit} / Bersih ${p.net}${p.unit}</small></div>
+        <div>
+          <strong>+${p.pcs} pcs (${SIZE_LABEL[p.size]})</strong>
+          <small>${p.date} • Kotor ${p.gross}${p.unit} / Bersih ${p.net}${p.unit}</small>
+          ${p.pDirect ? `<div class="calc-hist-prices">HPP ${rp(p.hpp)} • WA ${rp(p.pDirect)} • Reseller ${rp(p.pReseller)} • Shopee ${rp(p.pShopee)} • TikTok ${rp(p.pTiktok)}</div>` : ''}
+        </div>
         <button class="btn btn-danger btn-xs" onclick="delItem('prod', ${i})">Hapus</button>
       </div>`).join('');
+
+  const histEl = document.getElementById('calcHistoryList');
+  if (histEl) {
+    histEl.innerHTML = calcHistory.length === 0
+      ? '<div class="empty-msg">Belum ada riwayat perhitungan disimpan.</div>'
+      : calcHistory.map((h, i) => `
+        <div class="row-card">
+          <div>
+            <strong>${h.size} • ${h.pcs} pcs (${h.mode})</strong>
+            <small>${h.date} • Modal ${rp(h.totalModal)} • HPP ${rp(h.hpp)}</small>
+            <div class="calc-hist-prices">WA ${rp(h.pDirect)} • Reseller ${rp(h.pReseller)} • Shopee ${rp(h.pShopee)} • TikTok ${rp(h.pTiktok)}</div>
+          </div>
+          <button class="btn btn-danger btn-xs" onclick="delItem('calchist', ${i})">Hapus</button>
+        </div>`).join('');
+  }
 
   let totalPartnerPcs = 0;
   let partnerValue = 0;
@@ -587,6 +656,7 @@ window.delItem = function(type, i) {
   if (type === 'mat') matLogs.splice(i, 1);
   if (type === 'cash') cashLogs.splice(i, 1);
   if (type === 'sales') salesLogs.splice(i, 1);
+  if (type === 'calchist') calcHistory.splice(i, 1);
   saveAll();
   renderAll();
   toast('Data dihapus.');
@@ -594,18 +664,25 @@ window.delItem = function(type, i) {
 
 document.getElementById('formProd').addEventListener('submit', (e) => {
   e.preventDefault();
+  const c = calc();
+  const pcs = Number(document.getElementById('prodPcs').value) || 0;
   prodLogs.unshift({
     date: document.getElementById('prodDate').value,
     gross: Number(document.getElementById('prodGross').value) || 0,
     net: Number(document.getElementById('prodNet').value) || 0,
     unit: document.getElementById('prodWeightUnit').value,
     size: document.getElementById('prodSize').value,
-    pcs: Number(document.getElementById('prodPcs').value) || 0
+    pcs,
+    hpp: Math.round(c.hpp),
+    pDirect: c.pDirect,
+    pReseller: c.pReseller,
+    pShopee: c.pShopee,
+    pTiktok: c.pTiktok
   });
   saveAll();
   renderAll();
   closeModals();
-  toast('Produksi ditambahkan!');
+  toast('Produksi & harga otomatis disimpan!');
 });
 
 document.getElementById('formPartner').addEventListener('submit', (e) => {
