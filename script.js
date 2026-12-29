@@ -276,7 +276,7 @@ const packSizeEl = document.getElementById('packSize');
 const yieldPcsEl = document.getElementById('yieldPcs');
 const packTypeEl = document.getElementById('packType');
 const packCostEl = document.getElementById('packCost');
-const marginRangeEl = document.getElementById('marginRange');
+const manualWaPriceEl = document.getElementById('manualWaPrice');
 const resellerMarginEl = document.getElementById('resellerMargin');
 const roundToEl = document.getElementById('roundTo');
 
@@ -324,7 +324,16 @@ packTypeEl.addEventListener('change', () => {
   el.addEventListener('change', () => { syncYield(); calc(); });
 });
 
-[quickModalEl, yieldPcsEl, packCostEl, marginRangeEl, resellerMarginEl, roundToEl, ...shIds.map((id) => document.getElementById(id)), ...ttIds.map((id) => document.getElementById(id))].forEach((el) => {
+[
+  quickModalEl,
+  yieldPcsEl,
+  packCostEl,
+  manualWaPriceEl,
+  resellerMarginEl,
+  roundToEl,
+  ...shIds.map((id) => document.getElementById(id)),
+  ...ttIds.map((id) => document.getElementById(id))
+].forEach((el) => {
   el.addEventListener('input', calc);
   el.addEventListener('change', calc);
 });
@@ -337,7 +346,6 @@ function calc() {
   const pCost = Math.max(0, Number(packCostEl.value) || 0);
   const totalModal = baseModal + (pCost * pcs);
   const hpp = totalModal / pcs;
-  const margin = Number(marginRangeEl.value) || 0;
   const resMargin = Number(resellerMarginEl.value) || 0;
   const step = Math.max(1, Number(roundToEl.value) || 500);
   const shPct = getShopeeFeePct();
@@ -345,9 +353,11 @@ function calc() {
   const ttPct = getTiktokFeePct();
   const ttProc = getTiktokProcess();
 
-  const pDirect = roundUp(hpp * (1 + margin / 100), step);
+  const rawWaPrice = Math.max(0, Number(manualWaPriceEl.value) || 0);
+  const pDirect = roundUp(rawWaPrice, step);
   const profitPack = pDirect - hpp;
   const totalProfit = profitPack * pcs;
+  const margin = hpp > 0 ? Math.round(((pDirect - hpp) / hpp) * 100) : 0;
   const pReseller = roundUp(hpp * (1 + resMargin / 100), step);
   const pShopee = shPct >= 100
     ? pDirect
@@ -356,7 +366,9 @@ function calc() {
     ? pDirect
     : roundUp((pDirect + ttProc) / (1 - ttPct / 100), step);
 
-  document.getElementById('marginVal').textContent = `${margin}%`;
+  const marginPreviewEl = document.getElementById('marginPreviewText');
+  if (marginPreviewEl) marginPreviewEl.value = `${margin}%`;
+
   document.getElementById('shSumText').textContent = shPct.toFixed(1).replace(/\.0$/, '');
   document.getElementById('calcHpp').textContent = rp(hpp);
   document.getElementById('calcProfitPack').textContent = rp(profitPack);
@@ -377,7 +389,7 @@ function calc() {
       <div class="breakdown-row"><span>2. Biaya Kemasan (${rp(pCost)} × ${pcs} pcs)</span><strong>${rp(pCost * pcs)}</strong></div>
       <div class="breakdown-row"><span>3. Total Modal Produksi</span><strong>${rp(totalModal)}</strong></div>
       <div class="breakdown-row"><span>4. HPP / Pcs (${rp(totalModal)} ÷ ${pcs})</span><strong>${rp(hpp)}</strong></div>
-      <div class="breakdown-row"><span>5. WA / Offline (HPP + ${margin}%, bulat ${rp(step)})</span><strong>${rp(pDirect)}</strong></div>
+      <div class="breakdown-row"><span>5. WA / Offline (Input ${rp(rawWaPrice)}, bulat ${rp(step)} • ≈${margin}%)</span><strong>${rp(pDirect)}</strong></div>
       <div class="breakdown-row"><span>6. Reseller (HPP + ${resMargin}%, bulat ${rp(step)})</span><strong>${rp(pReseller)}</strong></div>
       <div class="breakdown-row"><span>7. Shopee (biaya ${shPct}% + proses ${rp(shProc)})</span><strong>${rp(pShopee)}</strong></div>
       <div class="breakdown-row"><span>8. TikTok Shop (biaya ${ttPct}% + proses ${rp(ttProc)})</span><strong>${rp(pTiktok)}</strong></div>
@@ -387,7 +399,17 @@ function calc() {
   const mpVals = {};
   [...shIds, ...ttIds].forEach((id) => { mpVals[id] = document.getElementById(id).value; });
   localStorage.setItem('kba_v23_calc', JSON.stringify({
-    baseModal: quickModalEl.value, w: totalWeightEl.value, u: totalWeightUnitEl.value, s: packSizeEl.value, pcs, pType: packTypeEl.value, pCost, margin, resMargin, step, mpVals
+    baseModal: quickModalEl.value,
+    w: totalWeightEl.value,
+    u: totalWeightUnitEl.value,
+    s: packSizeEl.value,
+    pcs,
+    pType: packTypeEl.value,
+    pCost,
+    waPrice: manualWaPriceEl.value,
+    resMargin,
+    step,
+    mpVals
   }));
 
   return { baseModal, pCost, totalModal, pcs, hpp, profitPack, totalProfit, pDirect, pReseller, pShopee, pTiktok, margin, resMargin, step, shPct, shProc, ttPct, ttProc };
@@ -403,7 +425,7 @@ function loadCalc() {
   yieldPcsEl.value = saved.pcs ?? 50;
   packTypeEl.value = saved.pType ?? 'stiker';
   packCostEl.value = saved.pCost ?? 500;
-  marginRangeEl.value = saved.margin ?? 40;
+  manualWaPriceEl.value = saved.waPrice ?? 10000;
   resellerMarginEl.value = saved.resMargin ?? 20;
   roundToEl.value = saved.step ?? '500';
   if (saved.mpVals) {
